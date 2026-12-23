@@ -22,6 +22,7 @@ import {
   montrerInterface,
   oublierVisee,
   planter,
+  proposerLignees,
   quitterCinema,
   recadrer,
   refleterUnivers,
@@ -139,6 +140,7 @@ function brancherRubriques() {
   $('#u-carte').onclick = () => montrerUnivers(app.carte);
   $('#u-atelier').onclick = basculerAtelier;
   $('#ensemble').onclick = revenirVueEnsemble;
+  $('#choisir-lignee').onclick = proposerLignees;
   $('#ouvrir-recherche').onclick = ouvrirRecherche;
 }
 

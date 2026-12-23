@@ -55,7 +55,7 @@
     margin: 0 auto;
   }
 
-  #ensemble {
+  #raccourcis {
     right: var(--marge);
     bottom: calc(var(--bord-bas) + 26px);
   }
@@ -87,12 +87,12 @@
   }
 
   /* la frise reste visible à côté du panneau s'il y a la place */
-  .avec-feuille :is(.bas, #ensemble) {
+  .avec-feuille :is(.bas, #raccourcis) {
     opacity: 1;
     visibility: visible;
   }
 
-  .avec-feuille #ensemble {
+  .avec-feuille #raccourcis {
     transform: translateX(calc(-1 * var(--colonne) - 14px));
   }
 
@@ -117,7 +117,7 @@
 
 /* entre tablette et ordinateur, un panneau ouvert prend la place de la frise */
 @media (min-width: 700px) and (max-width: 1239px) and (min-height: 501px) {
-  .avec-feuille :is(.bas, #ensemble) {
+  .avec-feuille :is(.bas, #raccourcis) {
     opacity: 0;
     visibility: hidden;
   }
@@ -216,7 +216,7 @@
   }
 
   .bas,
-  #ensemble {
+  #raccourcis {
     bottom: 24px;
   }
 
@@ -406,7 +406,7 @@
     font-size: 1.125rem;
   }
 
-  #ensemble {
+  #raccourcis {
     bottom: 12px;
   }
 

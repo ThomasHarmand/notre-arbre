@@ -68,7 +68,7 @@
    toucher « Le chêne » ou « La carte » fait la même chose */
 @media (max-width: 240px) {
   #conseil,
-  #ensemble {
+  #raccourcis {
     display: none;
   }
 }

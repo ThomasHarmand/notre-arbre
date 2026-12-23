@@ -11,7 +11,7 @@ import { creerFeuilles } from './chene-feuilles.js';
 import { creerCiel, creerEtoiles } from './chene-ciel.js';
 import { creerNeige, creerPollen, creerPoussiere } from './chene-decor.js';
 import { creerLampes, creerPlateau } from './chene-plateau.js';
-import { RECUL_EXTREME, portPour, vueEnsemble, vueSurPersonne } from './chene-cadrage.js';
+import { RECUL_EXTREME, portPour, vueEnsemble, vueSurLignee, vueSurPersonne } from './chene-cadrage.js';
 import { garderLArbre, reprendreLaRoute } from './chene-garde.js';
 import { nommer } from './chene-noms.js';
 import { NIVEAU_INITIAL } from './chene-ecriture.js';
@@ -499,6 +499,13 @@ export class Chene {
   /** Vue d'ensemble de ce qui est affiché. `nue` (film, photo) : sans la place des barres de l'interface. */
   vueInitiale(nue = false) {
     return vueEnsemble(this, nue);
+  }
+
+  /** La lignée éclairée, ou l'arbre entier. */
+  vueDuChoix() {
+    const { lignee } = this.reglages;
+    const siens = typeof lignee === 'number' ? this.gens.filter(p => brancheDe(p) === lignee) : [];
+    return vueSurLignee(this, siens) ?? this.vueInitiale();
   }
 
   /** Vue rapprochée sur une personne. */

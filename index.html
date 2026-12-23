@@ -115,6 +115,7 @@
       <symbol id="i-chercher" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
       <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7.500h9M18.500 7.500H20M4 16.500h1.500M11 16.500h9"/><circle cx="15.800" cy="7.500" r="2.500"/><circle cx="8.200" cy="16.500" r="2.500"/></symbol>
       <symbol id="i-recentrer" viewBox="0 0 24 24"><path d="M4 9V4.500h4.500M15.500 4.500H20V9M20 15v4.500h-4.500M8.500 19.500H4V15"/><circle cx="12" cy="12" r="2.500"/></symbol>
+      <symbol id="i-lignee" viewBox="0 0 24 24"><circle cx="12" cy="5.500" r="2.500"/><circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
       <symbol id="i-fermer" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
       <symbol id="i-suite" viewBox="0 0 24 24"><path d="m9 5.500 6.500 6.500L9 18.500"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
@@ -177,7 +178,10 @@
       <button type="button" class="discret" id="vitesse" hidden>Vitesse normale</button>
     </div>
   </div>
-  <button type="button" class="rond" id="ensemble" aria-label="Revenir à la vue d’ensemble" title="Vue d’ensemble" data-obstacle><svg aria-hidden="true"><use href="#i-recentrer"/></svg></button>
+  <div id="raccourcis" data-obstacle>
+    <button type="button" id="choisir-lignee" data-univers="chene"><svg aria-hidden="true"><use href="#i-lignee"/></svg><span>Lignées</span></button>
+    <button type="button" id="ensemble"><svg aria-hidden="true"><use href="#i-recentrer"/></svg><span>Tout l’arbre</span></button>
+  </div>
 
   <!-- Les panneaux : feuilles glissantes sur téléphone, colonne à droite ailleurs -->
   <section class="feuille" id="fiche" aria-label="Fiche de la personne" data-obstacle hidden>

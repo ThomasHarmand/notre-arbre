@@ -63,7 +63,10 @@ function decrireFiltre() {
   if (siecle) return { texte: nomSiecle(siecle), couleur: enHexa(couleurSiecle(siecle)), suite };
   if (typeof lignee === 'string') return { texte: `Les ${lignee}`, suite };
   if (lignee == null) return null;
-  return { texte: app.famille.lignees[lignee].titre, couleur: enHexa(couleurLignee(lignee)), suite };
+  const { tete, titre } = app.famille.lignees[lignee];
+  const parent = app.famille.P.get(tete);
+  const texte = parent ? `Lignée ${app.famille.de(parent)}` : titre;
+  return { texte, couleur: enHexa(couleurLignee(lignee)), suite };
 }
 
 /** « 7 générations sur 14 », tant que le curseur du panneau « Affichage » en cache. */
@@ -83,8 +86,10 @@ function decrireRetour() {
 }
 
 export function leverLesFiltres() {
+  const deLoin = filtre.lignee != null && !filtre.selection && app.univers === app.chene;
   Object.assign(filtre, { siecle: 0, lignee: null });
   appliquer();
+  if (deLoin) montrerEnsemble();
 }
 
 function montrerToutesLesGenerations() {

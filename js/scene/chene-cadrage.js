@@ -38,6 +38,7 @@ const HAUTEUR_DES_TITRES = { debout: 108, couche: 92 };
 const SOUS_LE_BANDEAU = 58; // pixels entre le haut de la zone libre et son bourgeon : 40, et son nom
 const RECUL_PROCHE = { min: 6.4, max: 8.6 }; // distances de la caméra, à multiplier par « recul »
 const PLONGEE = 0.13; // la caméra est un peu plus haute que ce qu'elle regarde, en part de la distance
+const AUTOUR_D_UN_NOM = 0.9; // place gardée autour des bourgeons du bord d'une lignée
 const PART_DE_COTE = 0.2; // de la largeur de la vue : la personne ne s'écarte pas plus du milieu
 
 /** Étirement de la ramure (voir « etirer » dans chene-commun.js) pour cet écran, haut de h pixels. */
@@ -172,6 +173,32 @@ export function vueSurPersonne(chene, p) {
   cible.addScaledVector(vec(0, 1, 0).cross(face), famille.large ? famille.milieu : glissement);
   const position = cible.clone().addScaledVector(face, d);
   if (!chene.aplatCible) position.y += PLONGEE * d;
+  return { position, cible };
+}
+
+/** Vue au plus près des personnes données, du côté où poussent leurs branches. Null si aucune n'est visible. */
+export function vueSurLignee(chene, personnes) {
+  const places = personnes.filter(p => !p.tombee && chene.visibles.has(p.id)).map(p => chene.placeFinale(p));
+  if (!places.length) return null;
+  const centre = new THREE.Box3().setFromPoints(places).getCenter(vec());
+  const face = chene.aplatCible ? vec(0, 0, 1) : vec(centre.x * 0.6, 0, Math.abs(centre.z) + 4).normalize();
+  const cote = vec(0, 1, 0).cross(face);
+  const { margeHaut, dessous, largeur, milieu } = margesDesBarres(chene, chene.aspect < ECRAN_TELEPHONE);
+  const ouverture = demiOuverture(chene);
+  const enLargeur = ouverture * chene.aspect * largeur;
+  const enHauteur = ouverture * (1 - margeHaut - dessous);
+  // chacun demande un recul selon son écart au centre, plus grand s'il est proche de la caméra
+  const reculs = places.map(place => {
+    const ecart = place.clone().sub(centre);
+    const deCote = (Math.abs(ecart.dot(cote)) + AUTOUR_D_UN_NOM) / enLargeur;
+    return Math.max(deCote, (Math.abs(ecart.y) + AUTOUR_D_UN_NOM) / enHauteur) + ecart.dot(face);
+  });
+  const d = borne(Math.max(...reculs), RECUL_PROCHE.min * chene.recul, RECUL_MAXIMAL);
+  const cible = centre
+    .addScaledVector(cote, -milieu * d * ouverture * chene.aspect)
+    .add(vec(0, (margeHaut - dessous) * d * ouverture, 0));
+  const position = cible.clone().addScaledVector(face, d);
+  if (!chene.aplatCible) position.y += 0.055 * d;
   return { position, cible };
 }
 

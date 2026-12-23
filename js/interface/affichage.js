@@ -4,7 +4,7 @@ import { app, filtre, reinitialiserFiltre } from '../app.js';
 import { construireFamille, nomSiecle, ROMAINS } from '../genealogie/famille.js';
 import { Chene, couleurSiecle, couleurLignee } from '../scene/chene.js';
 import { Carte } from '../scene/carte.js';
-import { $, element, message, cacherMessage, pluriel } from './page.js';
+import { $, element, fermerDialogue, message, cacherMessage, ouvrirDialogue, pluriel } from './page.js';
 import { empiler, depiler } from './retour.js';
 import { enFeuille, estOuverte, hauteurFeuille, placeLibre, placeSurLaCarte } from './feuille.js';
 import { arreterLecture, demarrerPousse, lectureEnCours } from './lecture.js';
@@ -236,16 +236,39 @@ function boutonsSiecles() {
 function boutonLignee({ index, titre, precision, effectif }) {
   const detail = [precision, pluriel(effectif, 'personne')].filter(Boolean).join(', ');
   const texte = element('span', {}, titre, element('small', {}, detail));
-  const b = boutonLegende(texte, '', couleurLignee(index), () => {
-    filtre.lignee = filtre.lignee === index ? null : index;
-    if (filtre.lignee != null) {
-      filtre.selection = null;
-      cacherFiche();
-    }
-    appliquer();
-  });
+  const b = boutonLegende(texte, '', couleurLignee(index), () => choisirLignee(index));
   b.dataset.lignee = index;
   return b;
+}
+
+/** Éclaire une lignée et s'en approche. Choisie une seconde fois, elle rend l'arbre entier. */
+function choisirLignee(index) {
+  const lignee = filtre.lignee === index ? null : index;
+  toutDeselectionner();
+  Object.assign(filtre, { lignee, siecle: 0 });
+  appliquer();
+  if (app.univers === app.chene) montrerEnsemble();
+}
+
+/** Les lignées portent le nom du grand-père ou de la grand-mère dont elles partent. */
+export function proposerLignees() {
+  const { lignees, P } = app.famille;
+  const boutons = lignees.map(lignee => {
+    if (lignee.attente) return boutonAttente(lignee);
+    const { nomComplet } = P.get(lignee.tete);
+    const b = boutonLignee({ ...lignee, titre: nomComplet });
+    b.addEventListener('click', fermerDialogue);
+    b.setAttribute('aria-pressed', filtre.lignee === lignee.index);
+    return b;
+  });
+  ouvrirDialogue(
+    'Voir une lignée',
+    [
+      element('p', {}, 'Choisissez un grand-parent : sa famille s’éclaire et l’arbre s’en approche.'),
+      element('div', { className: 'legende lignees' }, boutons),
+    ],
+    { petite: true },
+  );
 }
 
 /** Une branche qui n'a encore personne : la toucher ouvre le même formulaire que dans « Compléter ». */
@@ -314,6 +337,7 @@ export function refleterUnivers() {
   $('#u-carte').setAttribute('aria-pressed', surCarte && !enAtelier);
   $('#u-atelier').setAttribute('aria-pressed', enAtelier);
   $('#ouvrir-reglages').setAttribute('aria-expanded', estOuverte($('#reglages')));
+  $('#ensemble span').textContent = surCarte ? 'Toute la carte' : 'Tout l’arbre';
   $('#chronologie').hidden = !surCarte;
   $('#berceaux').hidden = !surCarte || carte.zones.length < 2;
   for (const n of tous('[data-univers]')) n.hidden = n.dataset.univers !== univers.nom;
@@ -439,9 +463,9 @@ export function survolerNid() {
   if (nid) carte.plonger(nid).then(refleterUnivers).catch(pannePourCarte);
 }
 
-/** Recule jusqu'à voir tout l'arbre, ou toute la partie de la carte que l'on regarde. */
+/** Montre tout l'arbre, la lignée choisie, ou toute la partie de la carte que l'on regarde. */
 export function montrerEnsemble(duree) {
-  if (app.univers === app.chene) app.scene.volerVers(app.chene.vueInitiale(), duree);
+  if (app.univers === app.chene) app.scene.volerVers(app.chene.vueDuChoix(), duree);
   else app.carte.plonger(app.carte.zone).catch(pannePourCarte);
 }
 
