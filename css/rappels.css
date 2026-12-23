@@ -1,0 +1,90 @@
+/* Les rappels posés sur l'arbre, qu'on enlève en les touchant : ce qui est éclairé, ce qui est caché, le retour
+   à la personne de départ. Voir js/interface/rappels.js. */
+
+.rappels {
+  position: fixed;
+  top: calc(var(--sous-titre, 90px) + 8px);
+  right: var(--marge);
+  left: var(--marge);
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.rappels button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 23px;
+  background: #1c150c;
+  pointer-events: auto;
+}
+
+/* première visite : un conseil, pas un bouton */
+/* le conseil ne sert plus une fois une fiche ouverte */
+body:has(#fiche:not([hidden])) #conseil {
+  display: none;
+}
+
+#conseil {
+  padding: 8px 18px;
+  border-radius: var(--rayon);
+  background: rgba(8, 6, 4, .7);
+  color: var(--or-clair);
+  text-align: center;
+}
+
+.rappels i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--c);
+  transform: rotate(45deg);
+}
+
+.rappels span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rappels svg {
+  width: 17px;
+  height: 17px;
+  color: var(--sable);
+}
+
+/* tablette et ordinateur : à gauche du panneau ouvert */
+@media (min-width: 700px) and (min-height: 501px) {
+  .rappels {
+    top: calc(var(--bord-haut) + 88px);
+  }
+
+  .avec-feuille .rappels {
+    right: calc(var(--colonne) + 2 * var(--marge));
+  }
+}
+
+/* téléphone couché : entre le titre et les deux boutons ; sous le titre si un panneau est ouvert */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rappels {
+    top: 12px;
+    right: calc(var(--bord-droit) + 130px);
+    left: calc(var(--rail) + 230px);
+    justify-content: flex-end;
+  }
+
+  .avec-feuille .rappels {
+    top: calc(var(--sous-titre, 60px) + 8px);
+    right: calc(var(--colonne) + var(--bord-droit) + 12px);
+    left: calc(var(--rail) + 14px);
+    justify-content: flex-start;
+  }
+}

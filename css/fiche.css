@@ -1,0 +1,424 @@
+/* La fiche d'une personne : identité, proches, documents, parenté. Sa vie en une phrase et sa frise sont dans vie.css. */
+
+/* --- Titres et textes communs aux panneaux */
+
+.feuille-tete {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* 11vw : texte agrandi par le téléphone */
+.feuille h2 {
+  min-width: 0;
+  font-size: min(2rem, 11vw);
+  overflow-wrap: break-word;
+}
+
+.feuille h3,
+#dialogue-contenu h3 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 28px 0 10px;
+  color: var(--or);
+  font-size: 1.4375rem;
+}
+
+/* filet doré qui prolonge le titre */
+.feuille h3::after,
+#dialogue-contenu h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--trait-fort), transparent);
+}
+
+.feuille h4 {
+  margin: 18px 0 6px;
+  color: var(--sable);
+  font-size: .9375rem;
+  font-weight: 400;
+}
+
+.mot,
+.note-discrete {
+  color: var(--sable);
+}
+
+.note-discrete {
+  margin-top: 8px;
+  font-size: .9375rem;
+}
+
+/* --- Fiche : ce qui se voit en premier */
+
+.identite {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 10px; /* place du halo de la photo */
+}
+
+.identite > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* la croix flotte dans le coin : seul le nom l'évite, le reste prend toute la largeur */
+.identite .fermer {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.identite h2 {
+  padding-right: 50px;
+  font-size: min(clamp(1.625rem, 7.6vw, 2rem), 11vw);
+  line-height: 1.04;
+}
+
+.identite .dates {
+  margin-top: 5px;
+  font-size: 1.0625rem;
+}
+
+.identite .parente {
+  margin-top: 1px;
+  color: var(--or);
+  line-height: 1.35;
+}
+
+.identite .lien {
+  margin-top: 1px;
+  color: var(--sable);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.surnom {
+  margin-top: 2px;
+  color: var(--sable);
+  font-style: italic;
+}
+
+/* actions principales : à portée de pouce, sans voler la vedette à la personne */
+.gestes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(3.8rem, 40%), 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.gestes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 8px 2px;
+  border-radius: var(--rayon);
+  background: var(--carton);
+  color: var(--or-clair);
+  font-size: min(.8125rem, 6vw);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.gestes svg {
+  width: 23px;
+  height: 23px;
+}
+
+/* ce qui vient d'être ajouté s'éclaire un instant */
+.nouveau {
+  border-radius: 10px;
+  animation: nouveau 2.6s ease-out;
+}
+
+@keyframes nouveau {
+  0%,
+  50% {
+    background: rgb(var(--or-rvb) / .3);
+  }
+}
+
+/* --- Personnes et invitations à compléter */
+
+.gens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gens button {
+  flex: 1 1 9rem;
+  max-width: 100%;
+  min-height: 54px;
+  padding: 7px 10px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--rayon);
+  background: var(--carton);
+  line-height: 1.22;
+  text-align: left;
+}
+
+.gens small {
+  display: block;
+  color: var(--sable);
+  font-size: .875rem;
+}
+
+.gens .suite {
+  color: var(--or-clair);
+}
+
+/* case en pointillé : une information que la famille peut apporter */
+.gens .invite,
+.invite {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 8px 15px 8px 12px;
+  border: 1px dashed var(--trait-fort);
+  border-radius: var(--rayon);
+  background: none;
+  color: var(--or-clair);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.invite svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* --- Fiche : documents */
+
+.docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.doc {
+  min-width: 0;
+  text-align: left;
+}
+
+.doc img,
+.doc .pdf {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--trait);
+  border-radius: 10px;
+  background: var(--carton);
+  object-fit: cover;
+}
+
+.pdf {
+  color: var(--or);
+  font-weight: 600;
+}
+
+.doc small {
+  display: block;
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--sable);
+  font-size: .875rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* photographier, choisir une photo, choisir un fichier */
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr));
+  gap: 8px;
+}
+
+.sources button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 74px;
+  padding: 10px 4px;
+  border: 1px dashed var(--trait-fort);
+  border-radius: var(--rayon);
+  color: var(--or-clair);
+  font-size: .9375rem;
+  line-height: 1.15;
+}
+
+.sources svg {
+  width: 25px;
+  height: 25px;
+}
+
+.reprise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--rayon);
+  background: rgb(var(--brique-rvb) / .22);
+}
+
+.reprise span {
+  flex: 1;
+  line-height: 1.3;
+}
+
+/* sur ordinateur, un seul bouton : on peut aussi déposer le fichier */
+@media (pointer: fine) {
+  .sources .au-doigt {
+    display: none;
+  }
+}
+
+/* --- Parenté, explications, à vérifier */
+
+details {
+  margin-top: 14px;
+  border-top: 1px solid var(--trait);
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--cible);
+  color: var(--or-clair);
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* petit chevron qui tourne à l'ouverture */
+summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 0 auto;
+  border: solid var(--sable);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform .25s var(--souple);
+}
+
+details[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.lignage {
+  padding: 0 0 6px 6px;
+  list-style: none;
+}
+
+.lignage li {
+  position: relative;
+  padding-left: 20px;
+}
+
+.lignage li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1px solid var(--trait-fort);
+}
+
+.lignage li:first-child::before {
+  top: 50%;
+}
+
+.lignage li:last-child::before {
+  bottom: 50%;
+}
+
+.lignage li::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 4px);
+  left: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--or);
+}
+
+.lignage li button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.lignage .commun {
+  color: var(--or-clair);
+  font-weight: 600;
+}
+
+.lignage .commun::after {
+  content: " · ancêtre commun";
+  color: var(--sable);
+  font-weight: 400;
+}
+
+.origine ul {
+  padding: 0;
+  list-style: none;
+}
+
+.origine li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  line-height: 1.35;
+}
+
+.origine small {
+  display: block;
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+/* rangée de boutons simples */
+.actions,
+.suites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.actions .bouton {
+  flex: 1 1 auto;
+}
+
+.actions .bouton[aria-pressed=true] {
+  border-color: transparent;
+  background: var(--dorure);
+  color: var(--brun);
+}

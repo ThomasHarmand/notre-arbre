@@ -1,0 +1,594 @@
+/* Couleurs, polices, boutons et champs : ce qui sert partout. */
+
+@font-face {
+  font-family: "Source Serif 4";
+  src: url(../polices/source-serif-4-latin-ext-wght-normal.woff2) format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+2070-209F, U+1D00-1DBF;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url(../polices/source-serif-4-latin-wght-normal.woff2) format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url(../polices/source-serif-4-latin-wght-italic.woff2) format("woff2");
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url(../polices/cormorant-garamond-latin-500-normal.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url(../polices/cormorant-garamond-latin-600-normal.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url(../polices/cormorant-garamond-latin-500-italic.woff2) format("woff2");
+  font-weight: 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* --- Réglages de l'apparence */
+
+:root {
+  color-scheme: dark;
+
+  /* couleurs */
+  --or-rvb: 232 191 114; /* la seule définition de l'or : --or, ses filets et ses voiles en viennent */
+  --or: rgb(var(--or-rvb));
+  --or-clair: #f6dca6;
+  --creme: #f7efdf;
+  --sable: #cdbfa5;
+  --nuit: #0a0907;
+  --panneau: #15110c;
+  --carton: #1f1912; /* cartes et boutons posés sur un panneau */
+  --encre: #0e0b08; /* fond des champs à remplir */
+  --brun: #241703; /* texte posé sur l'or */
+  --voile: rgba(16, 12, 8, .82); /* fond des boutons posés sur l'image */
+  --trait: rgb(var(--or-rvb) / .2);
+  --trait-fort: rgb(var(--or-rvb) / .5);
+  --souci: #ffb48a;
+  --brique-rvb: 196 88 42; /* voile des boutons « ajouter » et des points à vérifier */
+  --mousse: #a9d6ae;
+  --dorure: linear-gradient(#f5dba4, #e3b868);
+
+  /* polices : les titres, et tout le reste */
+  --titres: "Cormorant Garamond", Georgia, serif;
+  --texte: "Source Serif 4", Georgia, serif;
+
+  /* dimensions */
+  --marge: 16px;
+  --rayon: 12px;
+  --cible: 48px; /* hauteur d'un bouton : assez pour un doigt */
+  --bord-haut: env(safe-area-inset-top, 0px);
+  --bord-bas: env(safe-area-inset-bottom, 0px);
+  --bord-gauche: env(safe-area-inset-left, 0px);
+  --bord-droit: env(safe-area-inset-right, 0px);
+
+  /* mouvement : part vite, arrive en douceur */
+  --souple: cubic-bezier(.22, 1, .36, 1);
+}
+
+/* --- Base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none; /* un long glissé de côté ne quitte pas le site */
+  background: var(--nuit);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: var(--creme);
+  font: 400 1rem/1.45 var(--texte);
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--titres);
+  font-weight: 500;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h2:focus,
+#toile:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--or-clair);
+  outline-offset: 2px;
+}
+
+svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+a {
+  color: var(--or-clair);
+  text-underline-offset: 3px;
+}
+
+.reserve {
+  position: absolute;
+}
+
+/* lu par les lecteurs d'écran, invisible autrement */
+.invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Boutons */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* le bouton s'enfonce un peu sous le doigt */
+button,
+.bouton {
+  transition: transform .18s var(--souple), background-color .18s, border-color .18s, color .18s, opacity .18s;
+}
+
+button:active,
+.bouton:active {
+  transform: scale(.965);
+}
+
+button[disabled] {
+  opacity: .55;
+  cursor: default;
+}
+
+/* action principale */
+.or {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 22px;
+  border-radius: var(--rayon);
+  background: var(--dorure);
+  color: var(--brun);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* action secondaire */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: var(--cible);
+  padding: 9px 16px;
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--rayon);
+  color: var(--or-clair);
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* action discrète, dans le fil du texte */
+.discret {
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: var(--or-clair);
+  font-size: .9375rem;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--trait-fort);
+  text-underline-offset: 4px;
+}
+
+.fermer {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(var(--or-rvb) / .1);
+  color: var(--or-clair);
+}
+
+@media (hover: hover) {
+  .or:hover:not([disabled]) {
+    background: linear-gradient(#fbe6b9, #ecc47a);
+  }
+
+  .bouton:hover,
+  .fermer:hover {
+    border-color: var(--or);
+    background: rgb(var(--or-rvb) / .18);
+  }
+
+  .discret:hover {
+    text-decoration-color: var(--or);
+  }
+}
+
+/* ligne cliquable à deux niveaux */
+.rang {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 6px;
+  border-top: 1px solid var(--trait);
+  line-height: 1.3;
+  text-align: left;
+}
+
+.rang > span:not(.pastille) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rang b,
+.rang small {
+  display: block;
+}
+
+.rang b {
+  color: var(--or-clair);
+  font-weight: 500;
+}
+
+.rang small {
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+.rang > svg {
+  width: 18px;
+  height: 18px;
+  color: var(--sable);
+}
+
+button.rang:active {
+  transform: none;
+  background: rgb(var(--or-rvb) / .12);
+}
+
+@media (hover: hover) {
+  button.rang:hover {
+    background: rgb(var(--or-rvb) / .08);
+  }
+}
+
+/* --- Curseurs */
+
+input[type=range] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--or) var(--p, 100%), rgb(var(--or-rvb) / .24) var(--p, 100%));
+}
+
+input[type=range]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--or-rvb) / .24);
+}
+
+input[type=range]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--or);
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--or-clair);
+  box-shadow: 0 0 0 6px rgb(var(--or-rvb) / .14);
+}
+
+input[type=range]::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--or-clair);
+  box-shadow: 0 0 0 6px rgb(var(--or-rvb) / .14);
+}
+
+/* --- Champs à remplir. Jamais moins de 16 px : l'iPhone grossirait la page à chaque saisie. */
+
+.champ {
+  min-width: 0;
+  margin-bottom: 18px;
+}
+
+.champ > label,
+.titre-champ {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+.champ input,
+.champ select,
+.champ textarea,
+.ligne-mot input {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  padding: 11px 14px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 10px;
+  background-color: var(--encre);
+  color: var(--creme);
+  font-size: max(1.0625rem, 16px);
+  line-height: 1.35;
+}
+
+.champ select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--or) 50%), linear-gradient(-45deg, transparent 50%, var(--or) 50%);
+  background-position: right 19px center, right 13px center;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+
+.champ select option {
+  background: var(--encre);
+}
+
+.champ textarea {
+  resize: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #a39679;
+  opacity: 1;
+}
+
+.champ :is(input, select, textarea):focus,
+.ligne-mot input:focus {
+  border-color: var(--or);
+  outline: 2px solid var(--or);
+  outline-offset: -1px;
+}
+
+/* aide sous le champ, qui sert aussi à dire ce qui ne va pas */
+.champ > small {
+  display: block;
+  margin-top: 6px;
+  color: var(--sable);
+  font-size: .9375rem;
+  line-height: 1.35;
+}
+
+.champ > small:empty {
+  display: none;
+}
+
+.champ.compris > small {
+  color: var(--mousse);
+}
+
+.champ.mal > small {
+  color: var(--souci);
+}
+
+.champ.mal :is(input, select) {
+  border-color: var(--souci);
+}
+
+.coche {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--cible);
+  cursor: pointer;
+}
+
+.coche input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid var(--trait-fort);
+  border-radius: 7px;
+  background: var(--encre);
+  cursor: pointer;
+}
+
+.coche input:checked {
+  border-color: transparent;
+  background: var(--dorure);
+}
+
+/* la coche : deux côtés d'un petit rectangle tourné */
+.coche input:checked::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  width: 7px;
+  height: 12px;
+  border: solid var(--brun);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(42deg);
+}
+
+/* choix unique présenté en boutons */
+.pastilles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pastilles label {
+  position: relative;
+  flex: 0 1 auto;
+}
+
+.pastilles input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pastilles span {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 23px;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color .18s, color .18s;
+}
+
+.pastilles input:checked + span {
+  border-color: transparent;
+  background: var(--dorure);
+  color: var(--brun);
+  font-weight: 600;
+}
+
+.pastilles input:focus-visible + span {
+  outline: 2px solid var(--or-clair);
+  outline-offset: 2px;
+}
+
+/* --- Message bref */
+
+#message {
+  position: fixed;
+  top: calc(var(--bord-haut) + 12px);
+  left: 50%;
+  z-index: 90;
+  width: max-content;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 13px 20px;
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--rayon);
+  background: #2a1e10;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .55);
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: message .32s var(--souple);
+}
+
+@keyframes message {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+  }
+}
+
+/* --- Mouvement réduit, au choix de chacun dans les réglages de son appareil */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+  }
+}

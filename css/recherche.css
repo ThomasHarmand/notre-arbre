@@ -1,0 +1,138 @@
+/* La recherche : plein écran sur téléphone, liste sous le champ ailleurs. */
+
+#chercher {
+  position: fixed;
+  top: var(--vue-haut, 0px);
+  right: 0;
+  bottom: auto;
+  left: 0;
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: var(--vue-hauteur, 100dvh);
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--bord-haut) + 10px) 0 0;
+  border: 0;
+  background: var(--panneau);
+  color: var(--creme);
+}
+
+#chercher[open] {
+  display: flex;
+  animation: apparait .22s ease-out;
+}
+
+#chercher::backdrop {
+  background: rgba(4, 3, 2, .7);
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+  }
+}
+
+.chercher-tete {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  margin: 0 var(--marge);
+  padding: 4px 5px 4px 16px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 30px;
+  background: var(--encre);
+}
+
+.chercher-tete:focus-within {
+  border-color: var(--or);
+}
+
+.chercher-tete > svg {
+  color: var(--or);
+}
+
+#recherche {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: max(1.0625rem, 16px);
+}
+
+#recherche::-webkit-search-cancel-button {
+  display: none;
+}
+
+.chercher-titre {
+  flex: none;
+  padding: 16px calc(var(--marge) + 6px) 6px;
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+#resultats {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--marge) calc(var(--bord-bas) + 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+#resultats li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 6px;
+  border-top: 1px solid var(--trait);
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+#resultats li:first-child {
+  border-top-color: transparent;
+}
+
+#resultats li > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#resultats li[aria-selected=true] {
+  border-radius: 10px;
+  background: rgb(var(--or-rvb) / .12);
+}
+
+#resultats li > svg {
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 50%;
+  background: var(--carton);
+  color: var(--or);
+}
+
+#resultats mark {
+  background: none;
+  color: var(--or-clair);
+  font-weight: 600;
+}
+
+#resultats small {
+  display: block;
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+/* le message bref laisse le titre et les boutons libres */
+body > #message {
+  top: calc(var(--sous-titre, 90px) + 8px);
+}

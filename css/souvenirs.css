@@ -1,0 +1,163 @@
+/* Les souvenirs : une conversation, avec la pastille de chacun et la zone où l’on écrit. */
+
+.pastille {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.pastille img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.note {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 0 10px;
+  margin-bottom: 12px;
+}
+
+.note.reponse {
+  margin-left: 24px;
+}
+
+.bulle {
+  justify-self: start;
+  max-width: 100%;
+  padding: 10px 15px 11px;
+  border-radius: 4px 16px 16px;
+  background: var(--carton);
+}
+
+.de-moi .bulle {
+  background: #35270f;
+}
+
+.note b {
+  color: var(--or-clair);
+  font-weight: 600;
+}
+
+.note time {
+  color: var(--sable);
+  font-size: .875rem;
+}
+
+.note p {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.note .suites {
+  grid-column: 2;
+  justify-self: start;
+  margin: 0;
+  gap: 4px;
+}
+
+/* faux champ de la fiche : il ouvre la conversation */
+.ouvre-notes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 18px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 27px;
+  background: var(--encre);
+  color: #b3a588;
+  text-align: left;
+}
+
+.ouvre-notes svg {
+  color: var(--or);
+}
+
+/* zone d'écriture, collée en bas de la fenêtre */
+.ecrire {
+  position: sticky;
+  bottom: 0;
+  margin: auto calc(-1 * var(--cote)) 0;
+  padding: 10px var(--cote) calc(12px + var(--bord-bas));
+  border-top: 1px solid var(--trait);
+  background: var(--panneau);
+}
+
+.ecrire .ligne-note {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.ecrire .signature {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 0 12px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.ecrire .signature .discret {
+  padding-inline: 0;
+}
+
+.ecrire textarea {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  max-height: 34vh;
+  padding: 12px 18px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 25px;
+  background: var(--encre);
+  font-size: max(1.0625rem, 16px);
+  line-height: 1.4;
+  resize: none;
+}
+
+.ecrire textarea:focus {
+  border-color: var(--or);
+  outline: 1px solid var(--or);
+  outline-offset: -1px;
+}
+
+.ecrire .envoi {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px 0 20px;
+  border-radius: 24px;
+  background: var(--dorure);
+  color: var(--brun);
+  font-weight: 600;
+}
+
+.signature {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+.clavier .ecrire {
+  padding-bottom: 10px;
+}

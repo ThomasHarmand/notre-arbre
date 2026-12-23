@@ -1,0 +1,366 @@
+/* La vie d'une personne dans sa fiche : médaillon, phrase, frise, petit arbre du foyer, menus déroulants. */
+
+/* --- Médaillon : photo ou initiales, cerclé de la couleur du siècle */
+
+.medaillon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 2px solid var(--c, var(--sable));
+  border-radius: 50%;
+  background: var(--encre);
+  color: var(--creme);
+  font-family: var(--titres);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.medaillon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.portrait {
+  position: relative;
+  flex: none;
+}
+
+.identite .medaillon {
+  width: 78px;
+  height: 78px;
+  box-shadow: 0 0 14px -3px var(--c, transparent);
+  font-size: 1.875rem;
+}
+
+/* pas encore de photo : un « + » invite à en ajouter une */
+.portrait:not(:has(img))::after {
+  content: "+";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--panneau);
+  border-radius: 50%;
+  background: var(--dorure);
+  color: var(--brun);
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* --- Sa vie en une phrase */
+
+.en-bref {
+  margin-top: 18px;
+  font-size: 1.1875rem;
+  line-height: 1.42;
+}
+
+/* --- Frise */
+
+.frise {
+  padding: 0;
+  list-style: none;
+}
+
+.frise details {
+  margin: 0;
+  border: 0;
+}
+
+.frise summary,
+.frise .resume {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 58px;
+  color: inherit;
+  text-align: left;
+}
+
+.annee {
+  color: var(--or);
+  font-family: var(--titres);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.annee i {
+  display: block;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* le titre et l'âge, puis le jour et le lieu sur toute la largeur */
+.quoi {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  align-self: stretch;
+  align-content: center;
+  align-items: center;
+  min-width: 0;
+  padding: 9px 0 9px 20px;
+  border-left: 1px solid var(--trait-fort);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.quoi::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  left: -5.5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--or);
+  box-shadow: 0 0 10px var(--or);
+}
+
+.quoi b {
+  font-weight: 600;
+}
+
+.quoi small {
+  grid-column: 1 / -1;
+  color: var(--sable);
+  font-size: .9375rem;
+}
+
+/* étape ouverte : le détail remplace le résumé au lieu de le répéter */
+.frise details[open] .quoi small:not(.doute) {
+  display: none;
+}
+
+.quoi .doute {
+  color: var(--souci);
+}
+
+.age {
+  padding: 3px 10px 4px;
+  border-radius: 99px;
+  background: var(--carton);
+  color: var(--sable);
+  font-size: .875rem;
+  line-height: 1.2;
+}
+
+.frise summary::after {
+  margin: -4px 5px 0 14px;
+}
+
+.frise .resume .quoi {
+  margin-right: 28px; /* aligné sur les lignes qui ont un chevron */
+}
+
+.precisions {
+  margin-left: 3.6rem;
+  padding: 0 0 14px 20px;
+  border-left: 1px solid var(--trait-fort);
+  color: var(--sable);
+  line-height: 1.45;
+}
+
+.precisions p:first-child {
+  color: var(--creme);
+}
+
+.liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.liens button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 6px 12px 7px 10px;
+  border: 1px solid var(--trait-fort);
+  border-radius: 99px;
+  color: var(--or-clair);
+  font-size: .875rem;
+}
+
+.liens svg {
+  width: 18px;
+  height: 18px;
+}
+
+.etape > .invite {
+  margin: 0 0 12px calc(3.6rem + 20px);
+}
+
+/* moments vécus avec ses proches : montrés sur demande */
+.frise .proche {
+  display: none;
+}
+
+.frise.complete .proche {
+  display: block;
+}
+
+.proche .annee {
+  color: var(--sable);
+  font-size: 1.25rem;
+}
+
+.proche .quoi b {
+  font-weight: 400;
+}
+
+.proche .quoi::before {
+  border: 1.5px solid var(--or);
+  background: var(--panneau);
+  box-shadow: none;
+}
+
+.plus {
+  width: 100%;
+  min-height: var(--cible);
+  margin-top: 8px;
+  border: 1px solid var(--trait-fort);
+  border-radius: var(--rayon);
+  color: var(--or-clair);
+}
+
+/* --- Le petit arbre du foyer */
+
+.gens button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* deux tuiles par ligne si les noms tiennent entiers, sinon une seule */
+.gens button > span:last-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.gens .medaillon {
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+}
+
+.gens b {
+  display: block;
+  font-weight: 400;
+}
+
+.foyer > h4:first-child {
+  margin-top: 0;
+}
+
+.lui {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 22px auto;
+  padding: 5px 20px 6px 6px;
+  border: 1px solid var(--or);
+  border-radius: 99px;
+  background: rgb(var(--or-rvb) / .12);
+  color: var(--or-clair);
+}
+
+/* les traits qui la relient à ses parents et à son foyer */
+.lui:not(:first-child)::before,
+.lui:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  height: 22px;
+  border-left: 1px solid var(--or);
+}
+
+.lui::before {
+  bottom: 100%;
+}
+
+.lui::after {
+  top: 100%;
+}
+
+.lui:first-child {
+  margin-top: 0;
+}
+
+.lui:last-child {
+  margin-bottom: 0;
+}
+
+.union {
+  padding: 10px;
+  border: 1px solid var(--trait);
+  border-radius: calc(var(--rayon) + 4px);
+}
+
+.union + .union {
+  margin-top: 10px;
+}
+
+.union h4:first-child {
+  margin-top: 0;
+}
+
+/* --- Menus déroulants */
+
+.volets {
+  margin-top: 28px;
+  border-bottom: 1px solid var(--trait);
+}
+
+.volet {
+  margin: 0;
+}
+
+.volet > summary {
+  gap: 10px;
+  min-height: 56px;
+  font-size: 1.125rem;
+}
+
+.volet > div {
+  padding: 2px 0 18px;
+}
+
+.compte {
+  min-width: 26px;
+  padding: 2px 8px 3px;
+  border-radius: 99px;
+  background: rgb(var(--or-rvb) / .16);
+  font-size: .875rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.volet .actions {
+  margin-top: 4px;
+}
+
+.verifier > summary {
+  color: var(--souci);
+}
+
+.verifier p + p {
+  margin-top: 10px;
+}

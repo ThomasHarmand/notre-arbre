@@ -1,0 +1,74 @@
+/* Page agrandie à 150 ou 200 % par le téléphone (réglage « aA », ou accessibilité) : l'écran ne compte plus
+   que 180 à 280 px de large. On garde les noms et les gestes, on enlève ce qui peut attendre. */
+
+@media (max-width: 300px) {
+  :root {
+    --marge: 12px;
+  }
+
+  .titre p,
+  .chercher-tete > svg {
+    display: none;
+  }
+
+  .tete {
+    gap: 6px;
+    padding-top: calc(var(--bord-haut) + 8px);
+  }
+
+  .chronologie {
+    border-radius: 24px;
+  }
+
+  /* fiche : la photo et la croix d'abord, puis le nom sur toute la largeur */
+  .identite {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .identite > div {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .identite .portrait {
+    margin-right: auto;
+  }
+
+  /* état civil : chaque titre au-dessus de sa ligne */
+  .frise summary,
+  .frise .resume {
+    grid-template-columns: 1fr auto;
+    padding: 8px 0;
+  }
+
+  .quoi {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr;
+  }
+
+  .age {
+    order: 1; /* sous la date et le lieu, pour ne pas couper les mots */
+    justify-self: start;
+  }
+
+  .frise .resume .quoi {
+    margin-right: 0;
+  }
+
+  .precisions,
+  .etape > .invite {
+    margin-left: 0;
+  }
+}
+
+/* plus la place pour le conseil de première visite, ni pour le bouton « vue d'ensemble » :
+   toucher « Le chêne » ou « La carte » fait la même chose */
+@media (max-width: 240px) {
+  #conseil,
+  #ensemble {
+    display: none;
+  }
+}

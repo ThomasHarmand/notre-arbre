@@ -1,0 +1,559 @@
+/* L'écran principal : l'image 3D, les noms, le titre, les rubriques, la frise et la place des panneaux.
+   D'abord le téléphone tenu debout ; les autres écrans sont décrits à la fin, un bloc chacun. */
+
+:root {
+  --onglets: calc(62px + var(--bord-bas)); /* hauteur de la barre des rubriques */
+  --bas: 0px; /* hauteur de la frise et des zones, mesurée par commandes.js */
+}
+
+/* --- L'image */
+
+#toile {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#toile:active {
+  cursor: grabbing;
+}
+
+#toile.main {
+  cursor: pointer;
+}
+
+#toile:focus {
+  outline: 0;
+}
+
+.au-clavier #toile:focus {
+  outline: 2px solid var(--or);
+  outline-offset: -4px;
+}
+
+/* ombre douce sous le titre, pour qu'il se lise quel que soit le feuillage */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: 210px;
+  background: linear-gradient(rgba(6, 5, 4, .86), rgba(6, 5, 4, .45) 52%, transparent);
+  pointer-events: none;
+  transition: opacity .4s;
+}
+
+/* --- Les noms posés sur l'image. Tailles à garder en accord avec js/scene/etiquettes.js, qui les mesure. */
+
+#etiquettes {
+  z-index: 3; /* devant le voile du haut (body::before) */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* pas de bandeau derrière les noms : une ombre portée suffit, l'arbre reste visible */
+.etiquette {
+  --ombre: rgba(3, 8, 9, .9);
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 1px 11px 2px;
+  border-radius: 6px;
+  color: var(--creme);
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  text-shadow: 0 0 2px var(--ombre), 0 1px 2px var(--ombre), 0 0 9px var(--ombre), 0 0 20px rgba(3, 8, 9, .55);
+  white-space: nowrap;
+  transition: opacity .18s;
+  will-change: transform;
+}
+
+.etiquette small {
+  display: block;
+  color: var(--or-clair);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.etiquette.petite {
+  color: #e9dfc9;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.etiquette.racine {
+  color: #ffe9c4;
+  font: 600 25px/1.2 var(--titres);
+  letter-spacing: .02em;
+}
+
+.etiquette.ville {
+  font-size: 18px;
+  letter-spacing: .02em;
+}
+
+.etiquette.ville.nid {
+  color: #ffe9c4;
+}
+
+/* sur le chêne : les parents, puis le titre de chaque grosse branche, avec le côté de la famille dessous */
+.etiquette.couple {
+  color: #ffe9c4;
+  font: 600 21px/1.2 var(--titres);
+}
+
+.etiquette.branche {
+  --ombre: rgba(3, 8, 9, .95);
+  font: 600 22px/1.15 var(--titres);
+  letter-spacing: .02em;
+  text-shadow:
+    0 0 2px var(--ombre), 0 0 2px var(--ombre), 0 0 4px var(--ombre), 0 0 4px var(--ombre),
+    0 0 8px var(--ombre), 0 0 8px var(--ombre), 0 0 18px var(--ombre);
+}
+
+.etiquette.branche small {
+  color: #e9dfc9;
+  font: 400 13px/1.3 var(--texte);
+  letter-spacing: 0;
+}
+
+@media (max-width: 600px) {
+  .etiquette.couple {
+    font-size: 19px;
+  }
+
+  .etiquette.branche {
+    font-size: 18px;
+  }
+}
+
+/* la couleur du bois de chaque branche : la même que dans js/scene/chene-commun.js (ECORCES) */
+.etiquette.cote-0 {
+  color: #6cc0c0;
+}
+
+.etiquette.cote-1 {
+  color: #cfc868;
+}
+
+.etiquette.cote-2 {
+  color: #ffb9a0; /* plus claire que son bois : elle se lit sur le soleil couchant */
+}
+
+.etiquette.cote-3 {
+  color: #d89bd0;
+}
+
+/* une branche qui n'a encore personne : on la touche pour la commencer */
+.etiquette.attente {
+  outline: 1px dashed rgb(var(--or-rvb) / .6);
+  background: rgba(6, 12, 13, .5);
+  font: 400 15px/1.4 var(--texte);
+}
+
+/* écran étroit ou peu haut : les noms du chêne s'écrivent plus petit pour tenir tous */
+.etiquette.serre {
+  padding: 0 7px 1px;
+  font-size: 13px;
+}
+
+.etiquette.serre small {
+  font-size: 12px;
+}
+
+.etiquette.serre.racine {
+  font-size: 20px;
+}
+
+.etiquette.serre.couple {
+  font-size: 16px;
+}
+
+.etiquette.serre.branche {
+  font-size: 15.5px;
+}
+
+.etiquette.serre.attente {
+  font-size: 13px;
+}
+
+.etiquette.repere {
+  color: #dfe9e2;
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* les pays s'effacent derrière les lieux de la famille */
+.etiquette.pays {
+  color: rgba(247, 239, 223, .72);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.etiquette.survolee {
+  background: rgba(6, 12, 13, .62);
+  color: #fff;
+}
+
+.etiquette.choisie {
+  background: rgba(58, 34, 12, .66);
+  color: #fff;
+}
+
+/* --- En haut */
+
+.tete {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap; /* si le mot le plus long du titre ne tient pas à côté des boutons, il passe seul sur sa ligne */
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(var(--bord-haut) + 12px) calc(var(--bord-droit) + var(--marge)) 0 calc(var(--bord-gauche) + var(--marge));
+  pointer-events: none;
+}
+
+.titre {
+  flex: 1 1 min-content;
+  min-width: 0;
+  text-shadow: 0 1px 8px #000;
+}
+
+/* pas plus large que le texte : à côté, les noms de l'arbre ont la place */
+.titre [data-obstacle] {
+  width: fit-content;
+}
+
+.titre h1 {
+  font-size: min(clamp(1.625rem, 7.4vw, 2.125rem), 11vw); /* 11vw : texte agrandi par le téléphone */
+  line-height: 1.04;
+}
+
+.titre p {
+  margin-top: 3px;
+  color: var(--or);
+  font-size: clamp(.875rem, 3.8vw, .9375rem);
+}
+
+.titre .legende {
+  display: none;
+}
+
+.tete-boutons {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+/* bouton rond posé sur l'image */
+.rond {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--cible);
+  height: var(--cible);
+  border: 1px solid var(--trait);
+  border-radius: 50%;
+  background: var(--voile);
+  color: var(--or-clair);
+}
+
+.rond > span {
+  display: none;
+}
+
+.rond[aria-expanded=true] {
+  border-color: var(--or);
+  background: #3a2a14;
+}
+
+/* --- Les rubriques */
+
+.onglets {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: flex;
+  height: var(--onglets);
+  padding: 0 calc(var(--bord-droit) + 6px) var(--bord-bas) calc(var(--bord-gauche) + 6px);
+  border-top: 1px solid var(--trait);
+  background: #100c08;
+}
+
+.onglets button {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--sable);
+}
+
+.onglets svg {
+  width: 25px;
+  height: 25px;
+}
+
+.onglets span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: min(max(.875rem, 3.6vw), 6vw); /* 6vw : texte agrandi par le téléphone */
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* trait d'or au-dessus de la rubrique ouverte */
+.onglets button::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 34px;
+  height: 2px;
+  margin-left: -17px;
+  border-radius: 1px;
+  background: var(--or);
+  opacity: 0;
+  transform: scaleX(.2);
+  transition: transform .35s var(--souple), opacity .2s;
+}
+
+.onglets button[aria-pressed=true] {
+  color: var(--or-clair);
+}
+
+.onglets button[aria-pressed=true]::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* --- En bas, sur la carte : zones, récit et frise */
+
+.bas {
+  position: fixed;
+  right: calc(var(--bord-droit) + 10px);
+  bottom: calc(var(--onglets) + 10px);
+  left: calc(var(--bord-gauche) + 10px);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.bas > * {
+  pointer-events: auto;
+}
+
+.recit {
+  align-self: center;
+  max-width: 100%;
+  padding: 9px 18px;
+  border-radius: var(--rayon);
+  background: rgba(8, 6, 4, .84);
+  color: var(--or-clair);
+  font: 500 1.1875rem/1.25 var(--titres);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.berceaux {
+  display: flex;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 0 34px 0 10px;
+  overflow-x: auto;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 34px);
+  mask-image: linear-gradient(to left, transparent, #000 34px); /* il y a une suite à droite */
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.berceaux::-webkit-scrollbar {
+  display: none;
+}
+
+.berceaux button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--trait);
+  border-radius: 22px;
+  background: var(--voile);
+  white-space: nowrap;
+}
+
+.berceaux button[aria-pressed=true] {
+  border-color: var(--or);
+  background: #3a2a14;
+  color: var(--or-clair);
+}
+
+.berceaux :is(p, small, #situation) {
+  display: none;
+}
+
+.chronologie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding: 6px 16px 6px 7px;
+  border: 1px solid var(--trait);
+  border-radius: 32px;
+  background: var(--voile);
+}
+
+.chronologie .rond {
+  border-color: transparent;
+  background: var(--dorure);
+  color: var(--brun);
+}
+
+/* texte agrandi : plutôt que de se réduire à un point, la frise passe sur sa propre ligne */
+.chronologie input {
+  flex: 1 1 5.5rem;
+}
+
+#annee {
+  min-width: 2.2em;
+  font: 600 1.625rem/1 var(--titres);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+}
+
+#vitesse {
+  flex: none;
+  max-width: 5.4em;
+  color: var(--sable);
+  font-size: .875rem;
+  line-height: 1.15;
+}
+
+#ensemble {
+  position: fixed;
+  right: calc(var(--bord-droit) + 12px);
+  bottom: calc(var(--onglets) + 14px + var(--bas));
+  z-index: 11;
+}
+
+/* --- Les panneaux : feuille qui monte du bas */
+
+.feuille {
+  position: fixed;
+  top: calc(var(--bord-haut) + 10px);
+  right: 0;
+  bottom: var(--onglets);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px 22px 0 0;
+  background: var(--panneau);
+  box-shadow: 0 -1px 0 var(--trait-fort), 0 -18px 50px rgba(0, 0, 0, .5);
+  touch-action: manipulation;
+  will-change: transform;
+}
+
+.poignee {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 26px;
+}
+
+/* zone de prise plus haute que le trait visible */
+.poignee::before {
+  content: "";
+  position: absolute;
+  inset: -14px 0 -8px;
+}
+
+.poignee::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 44px;
+  height: 5px;
+  margin-left: -22px;
+  border-radius: 3px;
+  background: var(--trait-fort);
+}
+
+.poignee:active {
+  transform: none;
+}
+
+.feuille-corps {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px calc(28px + var(--cache, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--trait-fort) transparent;
+  scrollbar-width: thin;
+}
+
+/* panneau ouvert : la frise et les boutons du bas lui laissent la place */
+.avec-feuille :is(.bas, #ensemble) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.bas,
+#ensemble {
+  transition: opacity .25s, visibility .25s, transform .18s var(--souple);
+}
+
+/* --- Interface masquée, ouverture, dépôt d'un fichier */
+
+.tete,
+.onglets,
+.rappels {
+  transition: opacity .4s, visibility .4s;
+}
+
+body:is(.nu, .charge) :is(.tete, .onglets, .bas, #ensemble, .feuille, .rappels) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+body.nu::before {
+  opacity: 0;
+}
+
+body.depose::after {
+  content: attr(data-depose);
+  position: fixed;
+  inset: 16px;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  border: 2px dashed var(--or);
+  border-radius: 16px;
+  background: rgba(10, 8, 5, .86);
+  font: 500 2.5rem/1.15 var(--titres);
+  text-align: center;
+}

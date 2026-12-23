@@ -1,0 +1,216 @@
+/* L'écran d'ouverture : l'emblème, la jauge et la porte du mot de passe. */
+
+#accueil {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  padding: calc(var(--bord-haut) + 24px) 24px calc(var(--bord-bas) + 24px);
+  background: radial-gradient(ellipse at 50% 42%, #21170c, #0a0907 64%);
+  text-align: center;
+  transition: opacity .9s .1s, visibility .9s .1s;
+}
+
+/* centré, mais sans rien couper quand l'écran est trop court */
+#accueil::before,
+#accueil::after {
+  content: "";
+  flex: 1;
+}
+
+body:not(.charge) #accueil {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#accueil h1 {
+  margin-top: 18px;
+  font-size: clamp(2.75rem, 13vw, 4.5rem);
+  letter-spacing: -.01em;
+}
+
+#accueil .devise {
+  margin-top: 6px;
+  color: var(--or);
+  font: italic 500 1.375rem/1.3 var(--titres);
+  font-variant-numeric: lining-nums;
+}
+
+.embleme {
+  width: clamp(96px, 30vw, 136px);
+  height: auto;
+  stroke: var(--or);
+  stroke-width: 2;
+}
+
+.embleme .pointille {
+  stroke-width: .8;
+  stroke-dasharray: 1 4.1;
+}
+
+.embleme .tronc {
+  stroke-width: 2.6;
+}
+
+.embleme .rameaux {
+  stroke-width: 1.6;
+}
+
+.embleme .feuille-or {
+  fill: #ffd99a;
+  stroke: none;
+  animation: lueur 2.6s ease-in-out infinite alternate;
+}
+
+.embleme .feuille-or:nth-of-type(4) {
+  animation-delay: -.6s;
+}
+
+.embleme .feuille-or:nth-of-type(5) {
+  animation-delay: -1.3s;
+}
+
+.embleme .feuille-or:nth-of-type(6) {
+  animation-delay: -2s;
+}
+
+.embleme .feuille-or:nth-of-type(7) {
+  animation-delay: -2.7s;
+}
+
+.embleme .flamme {
+  fill: #ff9d5c;
+  stroke: #ffe3b0;
+  stroke-width: 1;
+}
+
+@keyframes lueur {
+  from {
+    opacity: .35;
+  }
+}
+
+.jauge {
+  width: min(240px, 70vw);
+  height: 2px;
+  margin-top: 34px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: rgb(var(--or-rvb) / .18);
+}
+
+.jauge i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--or);
+  transition: width .5s var(--souple);
+}
+
+#accueil-etat {
+  min-height: 1.5em;
+  max-width: 30em;
+  margin-top: 14px;
+  color: var(--sable);
+}
+
+/* tant que la porte est fermée, on ne montre pas de jauge */
+#accueil.verrouille :is(.jauge, #accueil-etat) {
+  display: none;
+}
+
+#porte {
+  width: min(380px, 100%);
+  margin-top: 32px;
+  text-align: left;
+  animation: monte .5s var(--souple);
+}
+
+#porte > label:first-of-type {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--sable);
+}
+
+.ligne-mot {
+  position: relative;
+}
+
+.ligne-mot input {
+  min-height: 56px;
+  padding-right: 96px;
+  font-size: 1.125rem;
+}
+
+.ligne-mot button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 76px;
+  height: calc(100% - 12px);
+  border-radius: 7px;
+  color: var(--or-clair);
+  font-size: .9375rem;
+}
+
+#porte .coche {
+  margin: 8px 0 14px;
+}
+
+#porte .or {
+  width: 100%;
+}
+
+#porte-etat {
+  min-height: 1.5em;
+  margin-top: 14px;
+  color: var(--sable);
+  text-align: center;
+}
+
+#porte-etat.mal {
+  color: var(--souci);
+}
+
+.sans-script {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--nuit);
+  text-align: center;
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+/* téléphone couché, ou clavier ouvert devant la porte */
+@media (max-height: 500px) {
+  #accueil {
+    padding-top: 12px;
+  }
+
+  #accueil h1 {
+    margin-top: 6px;
+    font-size: 2.5rem;
+  }
+
+  .embleme {
+    width: 64px;
+  }
+
+  .jauge,
+  #porte {
+    margin-top: 14px;
+  }
+}

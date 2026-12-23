@@ -1,0 +1,451 @@
+/* L'écran principal ailleurs que sur un téléphone tenu debout : un bloc par sorte d'écran. */
+
+/* --- Tablette et ordinateur : les panneaux passent à droite */
+
+@media (min-width: 700px) and (min-height: 501px) {
+  :root {
+    --marge: 24px;
+    --colonne: min(400px, 50vw); /* largeur des panneaux */
+  }
+
+  .tete {
+    padding-top: calc(var(--bord-haut) + 18px);
+  }
+
+  body > #message {
+    top: calc(var(--bord-haut) + 88px);
+  }
+
+  .titre h1 {
+    font-size: 2.375rem;
+  }
+
+  body::before {
+    right: auto;
+    width: min(760px, 90vw);
+    height: 420px;
+    background: radial-gradient(ellipse at 0 0, rgba(5, 4, 3, .84), rgba(5, 4, 3, .5) 42%, transparent 70%);
+  }
+
+  .onglets {
+    right: auto;
+    bottom: calc(var(--bord-bas) + 18px);
+    left: 50%;
+    width: min(440px, 60vw);
+    height: 66px;
+    padding: 0 8px;
+    border: 1px solid var(--trait);
+    border-radius: 34px;
+    transform: translateX(-50%);
+  }
+
+  .onglets span {
+    font-size: 1rem;
+  }
+
+  .recit {
+    font-size: 1.3125rem;
+  }
+
+  .bas {
+    right: var(--marge);
+    bottom: calc(var(--bord-bas) + 98px);
+    left: var(--marge);
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  #ensemble {
+    right: var(--marge);
+    bottom: calc(var(--bord-bas) + 26px);
+  }
+
+  .feuille {
+    top: calc(var(--bord-haut) + 86px);
+    right: var(--marge);
+    bottom: auto;
+    left: auto;
+    width: var(--colonne);
+    max-height: calc(100vh - var(--bord-haut) - 86px - 24px);
+    max-height: calc(100dvh - var(--bord-haut) - 86px - 24px);
+    border: 1px solid var(--trait);
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .55);
+    animation: entre .4s var(--souple);
+  }
+
+  .feuille.sort {
+    animation: sort .24s ease-in forwards;
+  }
+
+  .poignee {
+    display: none;
+  }
+
+  .feuille-corps {
+    padding: 24px 26px 26px;
+  }
+
+  /* la frise reste visible à côté du panneau s'il y a la place */
+  .avec-feuille :is(.bas, #ensemble) {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .avec-feuille #ensemble {
+    transform: translateX(calc(-1 * var(--colonne) - 14px));
+  }
+
+  /* la recherche devient une fenêtre au centre */
+  #chercher {
+    top: 11vh;
+    right: auto;
+    left: 50%;
+    width: min(600px, calc(100vw - 48px));
+    height: auto;
+    max-height: 72vh;
+    margin-left: calc(min(600px, 100vw - 48px) / -2);
+    padding-top: 16px;
+    border: 1px solid var(--trait-fort);
+    border-radius: 22px;
+  }
+
+  #resultats li {
+    min-height: 56px;
+  }
+}
+
+/* entre tablette et ordinateur, un panneau ouvert prend la place de la frise */
+@media (min-width: 700px) and (max-width: 1239px) and (min-height: 501px) {
+  .avec-feuille :is(.bas, #ensemble) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .avec-feuille .onglets {
+    left: calc((100vw - var(--colonne) - var(--marge)) / 2);
+    width: min(440px, calc(100vw - var(--colonne) - 3 * var(--marge)));
+  }
+}
+
+@keyframes entre {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+@keyframes sort {
+  to {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+/* --- Ordinateur : les rubriques montent en haut, la légende et les zones se déplient à gauche */
+
+@media (min-width: 1000px) and (min-height: 501px) {
+  :root {
+    --marge: clamp(24px, 2.4vw, 40px);
+  }
+
+  /* les siècles sont déjà sous le titre */
+  #reglages .siecles {
+    display: none;
+  }
+
+  .titre {
+    max-width: calc(50vw - 230px - var(--marge));
+  }
+
+  /* pas plus large que ses boutons : à côté, on touche l'arbre */
+  .titre .legende {
+    display: flex;
+    width: fit-content;
+    pointer-events: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    margin: 14px 0 0 -10px;
+  }
+
+  .onglets,
+  .avec-feuille .onglets {
+    top: calc(var(--bord-haut) + 18px);
+    bottom: auto;
+    left: 50%;
+    width: auto;
+    height: 54px;
+    padding: 4px;
+    border-radius: 27px;
+    background: var(--voile);
+  }
+
+  .onglets button {
+    flex: none;
+    flex-direction: row;
+    gap: 9px;
+    padding: 0 20px;
+    border-radius: 22px;
+  }
+
+  .onglets svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .onglets button::before {
+    display: none;
+  }
+
+  .onglets button[aria-pressed=true] {
+    background: rgb(var(--or-rvb) / .18);
+  }
+
+  .rond.large {
+    display: flex;
+    gap: 10px;
+    width: auto;
+    height: 52px;
+    padding: 0 20px 0 16px;
+    border-radius: 27px;
+  }
+
+  .rond.large > span {
+    display: inline;
+  }
+
+  .bas,
+  #ensemble {
+    bottom: 24px;
+  }
+
+  /* la frise se glisse entre les zones, à gauche, et le panneau, à droite */
+  .bas {
+    right: calc(var(--marge) + 256px);
+    left: calc(var(--marge) + 256px);
+  }
+
+  .avec-feuille .bas {
+    right: calc(var(--marge) + var(--colonne) + 84px);
+  }
+
+  .berceaux {
+    position: fixed;
+    bottom: 24px;
+    left: var(--marge);
+    flex-direction: column;
+    gap: 2px;
+    width: 236px;
+    max-height: calc(100vh - 420px);
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--trait);
+    border-radius: 18px;
+    background: var(--voile);
+    overflow: hidden auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .berceaux p {
+    display: block;
+    padding: 6px 12px 4px;
+    color: var(--or);
+    font-size: .9375rem;
+  }
+
+  .berceaux button {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-color: transparent;
+    border-radius: 10px;
+    background: none;
+    line-height: 1.25;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .berceaux small {
+    display: block;
+    color: var(--sable);
+    font-size: .875rem;
+  }
+
+  .berceaux .accent {
+    color: var(--sable);
+    font-size: .875rem;
+  }
+
+  #situation:not([hidden]) {
+    display: block;
+    flex: none;
+    align-self: center;
+    width: 88px;
+    height: 88px;
+    margin-top: 6px;
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 501px) and (pointer: coarse) {
+  .berceaux button {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1239px) {
+  .titre h1 {
+    font-size: 1.875rem;
+  }
+
+  .rond.large > span {
+    display: none;
+  }
+
+  .rond.large {
+    width: 52px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (min-width: 1000px) and (min-height: 501px) and (max-height: 820px) {
+  .berceaux small,
+  .berceaux .accent,
+  #situation:not([hidden]) {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .rond:hover {
+    border-color: var(--or);
+    background: #33240f;
+  }
+
+  .chronologie .rond:hover {
+    background: linear-gradient(#fbe6b9, #ecc47a);
+  }
+
+  .onglets button:hover {
+    color: var(--creme);
+  }
+
+  .berceaux button:hover {
+    background-color: rgb(var(--or-rvb) / .14);
+  }
+
+  #resultats li:hover {
+    background: rgb(var(--or-rvb) / .08);
+  }
+}
+
+/* --- Téléphone couché : rubriques à gauche, panneaux à droite, rien en hauteur */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --onglets: 0px;
+    --rail: calc(80px + var(--bord-gauche));
+    --colonne: min(400px, 50vw);
+  }
+
+  .onglets {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    width: var(--rail);
+    height: auto;
+    padding: 0 0 0 var(--bord-gauche);
+    border-top: 0;
+    border-right: 1px solid var(--trait);
+  }
+
+  .onglets button {
+    flex: 0 1 76px;
+  }
+
+  .onglets button::before {
+    top: 50%;
+    left: auto;
+    right: -1px;
+    width: 2px;
+    height: 34px;
+    margin: -17px 0 0;
+    transform: scaleY(.2);
+  }
+
+  .onglets span {
+    font-size: min(.875rem, 14px);
+  }
+
+  .tete {
+    padding: 10px calc(var(--bord-droit) + 12px) 0 calc(var(--rail) + 14px);
+  }
+
+  .titre h1 {
+    font-size: 1.5rem;
+  }
+
+  .titre p {
+    font-size: .875rem;
+  }
+
+  .bas {
+    right: calc(var(--bord-droit) + 72px);
+    bottom: 10px;
+    left: calc(var(--rail) + 12px);
+    gap: 6px;
+  }
+
+  .chronologie {
+    padding-block: 2px;
+  }
+
+  .recit {
+    font-size: 1.125rem;
+  }
+
+  #ensemble {
+    bottom: 12px;
+  }
+
+  .feuille {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    z-index: 32;
+    width: calc(var(--colonne) + var(--bord-droit));
+    border-radius: 18px 0 0 18px;
+    animation: entre .36s var(--souple);
+  }
+
+  .feuille.sort {
+    animation: sort .24s ease-in forwards;
+  }
+
+  .poignee {
+    display: none;
+  }
+
+  .feuille-corps {
+    padding: 16px calc(18px + var(--bord-droit)) 20px 18px;
+  }
+
+  .avec-feuille .tete-boutons {
+    visibility: hidden;
+  }
+
+  .avec-feuille .titre {
+    max-width: calc(50vw - 100px);
+  }
+
+  #chercher {
+    padding: 8px var(--bord-droit) 0 var(--bord-gauche);
+  }
+
+  .chercher-titre {
+    padding-top: 8px;
+  }
+}
