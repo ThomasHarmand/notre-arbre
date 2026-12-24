@@ -188,6 +188,29 @@ body::before {
   font-size: 13px;
 }
 
+/* tout petit écran : la place manque pour les écrire plus grand */
+@media (max-width: 345px) {
+  .etiquette.serre {
+    font-size: 13px;
+  }
+
+  .etiquette.serre small {
+    font-size: 12px;
+  }
+
+  .etiquette.serre.racine {
+    font-size: 20px;
+  }
+
+  .etiquette.serre.couple {
+    font-size: 16px;
+  }
+
+  .etiquette.serre.branche {
+    font-size: 15px;
+  }
+}
+
 .etiquette.repere {
   color: #dfe9e2;
   font-size: 14px;
@@ -479,8 +502,8 @@ body::before {
   color: var(--or-clair);
 }
 
-/* petit téléphone : une seule rangée, pour laisser voir le pied de l'arbre */
-@media (max-width: 480px) and (max-height: 720px) {
+/* téléphone : une seule rangée, pour laisser voir le pied de l'arbre et le nom de la racine */
+@media (max-width: 480px) {
   #raccourcis {
     flex-direction: row-reverse;
   }
