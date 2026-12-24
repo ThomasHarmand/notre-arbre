@@ -85,11 +85,14 @@ export function rang(titre, sousTitre, action = null) {
 let minuterie = 0;
 
 /** Durée en millisecondes ; 0 pour laisser le message jusqu'à `cacherMessage`. */
-export function message(texte, duree = 4200) {
+export function message(texte, duree = 4200, action = null) {
   const zone = $('#message');
   const devant = $('dialog[open]') ?? document.body; // une fenêtre ouverte passe devant tout le reste de la page
   if (zone.parentNode !== devant) devant.append(zone);
-  zone.onclick = cacherMessage;
+  zone.onclick = () => {
+    cacherMessage();
+    action?.();
+  };
   zone.textContent = texte;
   zone.hidden = false;
   clearTimeout(minuterie);

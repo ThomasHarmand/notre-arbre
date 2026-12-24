@@ -9,6 +9,7 @@ import { source, lireTexte, RangementLocal } from './partage/depots.js';
 import { siteChiffre, entrer, lireBase, porteAffichee } from './partage/porte.js';
 import { uneCleEstRetenue } from './partage/coffre.js';
 import { journal, relever, recomposer } from './partage/journal.js';
+import { guetterLaVersion } from './partage/version.js';
 import { $, message, pluriel } from './interface/page.js';
 import {
   planter,
@@ -198,6 +199,18 @@ function enTrainDEcrire() {
   return [...document.querySelectorAll('.ecrire textarea')].some(champ => champ.value.trim());
 }
 
+/** Peut-on recharger la page sans faire perdre un mot de passe tapé, ni une saisie en cours ? */
+async function rienAPerdre() {
+  const enOuverture = document.body.classList.contains('charge');
+  if (enOuverture) return $('#mot').value ? 'plus tard' : 'oui';
+  if (lectureEnCours()) return 'plus tard'; // l'arbre pousse, ou un récit se joue
+  return !occupe() && (await uneCleEstRetenue()) ? 'oui' : 'non';
+}
+
+function proposerLaNouvelle(ouvrir) {
+  message('Une nouvelle version est prête. Touchez ici pour l’ouvrir.', 0, ouvrir);
+}
+
 /** Poignée pour la console du navigateur : essayer arbre.app.famille. */
 window.arbre = {
   app,
@@ -212,4 +225,5 @@ window.arbre = {
   arreterLecture,
 };
 
+guetterLaVersion(rienAPerdre, proposerLaNouvelle);
 demarrer();
