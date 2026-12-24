@@ -157,6 +157,7 @@ export async function replanterSurPlace(gedcom) {
   const remettreFiltres = retenirFiltres();
   await planter(gedcom, app.famille.racine.id, null, { garderFiche: true, zone: carte.zone });
   if (chene.saisonCible != null) app.chene.saisonCible = chene.saisonCible;
+  app.chene.feuiller(chene.feuillu);
   if (chene.aplatCible) {
     app.chene.aplatir(true);
     app.chene.uni.uAplat.value = 1; // tout de suite : il l'était déjà
@@ -343,6 +344,7 @@ export function refleterUnivers() {
   for (const n of tous('[data-univers]')) n.hidden = n.dataset.univers !== univers.nom;
   for (const b of tous('[data-saison]'))
     b.setAttribute('aria-pressed', +b.dataset.saison === (chene.saisonCible ?? 1));
+  $('#feuillage').setAttribute('aria-checked', chene.feuillu);
   $('#aplat').setAttribute('aria-pressed', aPlat);
   $('#aplat span').textContent = aPlat ? 'Vue en relief' : 'Vue à plat';
   refleterZones(carte.zone);

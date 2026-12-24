@@ -113,7 +113,9 @@ export class Chene {
     this.lampes = creerLampes();
     const sobre = this.socle.qualite < QUALITE_SOBRE;
     this.bois = creerBois(famille, this.tronc, uni, sobre);
-    this.feuilles = creerFeuilles(famille, gens, this.bois.branches, uni, sobre);
+    this.sobre = sobre;
+    this.feuilles = null; // l'arbre s'ouvre sans feuilles, pour que chacun se voie : voir feuiller
+    this.niveauDuDetail = 0;
     this.poussiere = creerPoussiere(uni);
     this.neige = creerNeige(uni);
     this.pollen = creerPollen(uni);
@@ -127,8 +129,6 @@ export class Chene {
       creerEtoiles(uni),
       creerPlateau(famille, famille.P.size, uni),
       this.bois.maillage,
-      this.feuilles.maillage,
-      creerGlands(gens, uni),
       ...creerBourgeons(gens, famille.racine, uni),
       this.poussiere,
       this.neige,
@@ -139,10 +139,29 @@ export class Chene {
     );
   }
 
+  /** Met ou retire les feuilles et les glands. Ils ne sont fabriqués que la première fois qu'on les demande. */
+  feuiller(voulu) {
+    if (voulu && !this.feuilles) {
+      const { famille, gens, uni, sobre } = this;
+      this.feuilles = creerFeuilles(famille, gens, this.bois.branches, uni, sobre);
+      this.feuilles.alleger(PART_DES_FEUILLES[this.niveauDuDetail]);
+      this.glands = creerGlands(gens, uni);
+      this.scene.add(this.feuilles.maillage, this.glands);
+    }
+    if (!this.feuilles) return;
+    this.feuilles.maillage.visible = voulu;
+    this.glands.visible = voulu;
+  }
+
+  get feuillu() {
+    return Boolean(this.feuilles?.maillage.visible);
+  }
+
   /** Allège l'image sans rien reconstruire. niveau : 0 complet, puis 1, 2, 3 si l'appareil peine. */
   alleger(niveau) {
     this.bois.alleger(niveau > 0);
-    this.feuilles.alleger(PART_DES_FEUILLES[niveau]);
+    this.niveauDuDetail = niveau;
+    this.feuilles?.alleger(PART_DES_FEUILLES[niveau]);
     this.uni.uDetail.value = niveau < 2 ? 1 : 0;
     this.poussiere.visible = niveau < 2;
   }

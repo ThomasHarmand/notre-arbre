@@ -4,13 +4,14 @@ import { GLSL_BRUIT, GLSL_LUMIERE, GLSL_PERSONNE } from './chene-commun.js';
 
 // Couleurs, en rouge, vert, bleu de 0 à 1 (échelle linéaire : 0.2 est déjà un ton moyen)
 const FISSURE = 'vec3(.030, .020, .014)';
-const ECORCE = 'vec3(.165, .122, .086)';
+const ECORCE = 'vec3(.300, .215, .145)';
 const MOUSSE = 'vec3(.050, .085, .022)';
 const NEIGE = 'vec3(.52, .62, .76)';
 const SEVE = 'vec3(1., .50, .13)';
 const PART_DE_LA_LIGNEE = 0.48; // teinte de la grande branche dans l'écorce : 0 = bois nu, 1 = bois teint
-const FORCE_DE_LA_TEINTE = 0.44; // plus haut, le bois teint est plus clair
-const VEINE_AU_REPOS = 2.4; // éclat des veines quand rien n'est choisi
+const FORCE_DE_LA_TEINTE = 0.72; // plus haut, le bois teint est plus clair
+const VEINE_AU_REPOS = 3.4; // éclat des veines quand rien n'est choisi
+const BOIS_ECLAIRE = 1.7; // le bois ressort sur le décor sombre
 const VEINE_ALLUMEE = 1.5; // et sur un chemin choisi
 const AVANCE_DU_CHEMIN = 0.9; // épaisseur de feuillage que le chemin choisi traverse
 const AVANCE_AU_REPOS = 0.42; // et une grosse branche quand rien n'est choisi : on la suit jusqu'à la cime
@@ -125,7 +126,7 @@ const ECORCE_PIXEL = `
       + uLumiereSoleil * (max(0., dot(n, uSoleil)) + lisere * .5)
       + lumiereDuCoeur(vPlace, n, .22);
     float reflet = pow(max(0., dot(reflect(-uFace, n), regard)), 18.) * .05 * relief;
-    vec3 couleur = (bois * recue + uLumiereFace * reflet) * mix(.34, 1., presence);
+    vec3 couleur = (bois * recue + uLumiereFace * reflet) * ${BOIS_ECLAIRE.toFixed(2)} * mix(.34, 1., presence);
 
     // veines de lumiere au fond des creux, parcourues de lueurs qui montent
     float zigzag = (bruit(vec2(parcours * 2.4, vInfo.x + vAngle * .16)) - .5) * 1.5;

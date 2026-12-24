@@ -7,6 +7,7 @@ import { GLSL_BRUIT, TAU, maillageLibre, poserAttribut } from './chene-commun.js
 const HORIZON = -0.11; // l'arbre domine la vallée : l'horizon passe sous le regard, derrière le tronc
 const NIVEAU_BRUME = -1.1; // hauteur de la mer de nuages, sous le plateau
 const ETOILES = 700;
+const CLARTE = 0.5; // le décor reste sombre : les branches, les lumières et les noms s'en détachent
 
 const CIEL_SOMMET = `
   varying vec3 vRegard;
@@ -91,7 +92,7 @@ const CIEL_PIXEL = `
     }
     // tramage : sans lui, un degrade aussi sombre ferait des bandes
     float trame = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-    gl_FragColor = vec4(couleur * (.98 + .04 * trame), 1.);
+    gl_FragColor = vec4(couleur * ${CLARTE.toFixed(2)} * (.98 + .04 * trame), 1.);
   }
 `;
 

@@ -201,6 +201,7 @@ function brancherReglages() {
   $('#tous-lieux').onclick = montrerTousLieux;
   $('#alertes').onclick = montrerAlertes;
   $('#elargie').onclick = basculerFamilleElargie;
+  $('#feuillage').onclick = basculerFeuillage;
   for (const b of document.querySelectorAll('[data-saison]'))
     b.onclick = () => changerSaison(+b.dataset.saison);
   for (const b of document.querySelectorAll('[data-export]'))
@@ -208,9 +209,12 @@ function brancherReglages() {
   brancherGenerations();
 }
 
+const GESTE_VERTICAL = 12; // pixels ; au-delà, le doigt ne règle plus le curseur
+
 function brancherGenerations() {
   const curseur = $('#generations');
   let auDepart = 0;
+  let doigt = { x: 0, y: 0 };
   const regler = generations => {
     arreterLecture();
     filtre.generations = generations;
@@ -218,12 +222,19 @@ function brancherGenerations() {
     appliquer();
   };
   curseur.oninput = () => regler(+curseur.value);
-  curseur.onpointerdown = () => {
+  curseur.onpointerdown = ({ clientX: x, clientY: y }) => {
     auDepart = +curseur.value;
+    doigt = { x, y };
   };
   // le doigt voulait faire défiler le panneau : l'arbre redevient comme avant
-  curseur.onpointercancel = () => {
+  const annuler = () => {
     if (+curseur.value !== auDepart) regler(auDepart);
+  };
+  curseur.onpointercancel = annuler;
+  curseur.onpointerup = ({ pointerType, clientX, clientY }) => {
+    const enHauteur = Math.abs(clientY - doigt.y);
+    const deCote = Math.abs(clientX - doigt.x);
+    if (pointerType === 'touch' && enHauteur > Math.max(GESTE_VERTICAL, deCote)) annuler();
   };
   curseur.onchange = () => {
     if (!filtre.selection && !app.scene.cinema && app.univers === app.chene) montrerEnsemble(1.4);
@@ -241,6 +252,12 @@ function basculerFamilleElargie() {
   const choisie = app.famille.P.get(filtre.selection);
   if (!filtre.elargie && choisie && !choisie.ancetre) toutDeselectionner();
   else appliquer();
+}
+
+function basculerFeuillage() {
+  app.chene.feuiller(!app.chene.feuillu);
+  app.scene.reveiller();
+  refleterUnivers();
 }
 
 function changerSaison(saison) {

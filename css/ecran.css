@@ -57,7 +57,6 @@ body::before {
   pointer-events: none;
 }
 
-/* pas de bandeau derrière les noms : une ombre portée suffit, l'arbre reste visible */
 .etiquette {
   --ombre: rgba(3, 8, 9, .9);
   position: absolute;
@@ -73,6 +72,11 @@ body::before {
   white-space: nowrap;
   transition: opacity .18s;
   will-change: transform;
+}
+
+/* sur le chêne, un fond sombre derrière chaque nom : il se lit partout, même devant une branche ou le soleil */
+.etiquette:not(.ville, .repere, .pays) {
+  background: rgba(5, 11, 12, .72);
 }
 
 .etiquette small {
@@ -161,23 +165,23 @@ body::before {
 /* écran étroit ou peu haut : les noms du chêne s'écrivent plus petit pour tenir tous */
 .etiquette.serre {
   padding: 0 7px 1px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .etiquette.serre small {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .etiquette.serre.racine {
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .etiquette.serre.couple {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .etiquette.serre.branche {
-  font-size: 15.5px;
+  font-size: 17px;
 }
 
 .etiquette.serre.attente {
