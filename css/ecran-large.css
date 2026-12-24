@@ -154,8 +154,14 @@
     display: none;
   }
 
+  /* 290px : la moitié des rubriques, au milieu de l'écran, et un peu d'air */
   .titre {
-    max-width: calc(50vw - 230px - var(--marge));
+    max-width: calc(50vw - 290px - var(--marge));
+  }
+
+  /* 11.6 : largeur du titre pour une taille de 1 ; il tient sur une ligne dès qu'il y a la place */
+  .titre h1 {
+    font-size: clamp(1.625rem, calc((50vw - 290px - var(--marge)) / 11.6), 2.375rem);
   }
 
   /* pas plus large que ses boutons : à côté, on touche l'arbre */
@@ -294,8 +300,9 @@
 }
 
 @media (min-width: 1000px) and (max-width: 1239px) {
+  /* ici il va à la ligne après « généalogique » : 7.9, la largeur de ces deux mots */
   .titre h1 {
-    font-size: 1.875rem;
+    font-size: clamp(1.5rem, calc((50vw - 290px - var(--marge)) / 7.9), 1.875rem);
   }
 
   .rond.large > span {

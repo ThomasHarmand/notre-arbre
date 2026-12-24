@@ -35,6 +35,7 @@ const CHAMPS = {
   naissance: 'Naissance',
   bapteme: 'Baptême',
   mariage: 'Mariage',
+  divorce: 'Divorce',
   deces: 'Décès',
   inhumation: 'Inhumation',
   metier: 'Métier',

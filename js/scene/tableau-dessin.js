@@ -15,6 +15,7 @@ const TEXTE = '"Source Serif 4", Georgia, serif';
 const TITRES = '"Cormorant Garamond", Georgia, serif';
 
 const BARRE = 84; // sous le milieu du couple : hauteur du trait qui porte les enfants
+const VOIES = [0, -9, 9, -18, 18]; // écart de hauteur de ces traits, pour que deux familles ne se confondent pas
 export const PASTILLE = { sousLeCouple: 60, rayon: 13 };
 const LIGNES = { prenom: -24, nom: -5, dates: 14, lieu: 30 }; // hauteurs dans la case, à partir de son milieu
 const TAILLES = { prenom: 17, nom: 14.5, dates: 14, lieu: 12, sosa: 10.5 };
@@ -166,7 +167,7 @@ function peindreRangees(crayon, { rangs }, { gauche, droite, haut, bas }) {
 
 /** Les points par où passe le trait d'un enfant à un de ses parents, de milieu de case à milieu de case. */
 export function cheminEnfantParent(enfant, foyer, parent) {
-  const barre = foyer.y + BARRE;
+  const barre = hauteurDeLaBarre(foyer);
   return [
     [enfant.x, enfant.y],
     [enfant.x, barre],
@@ -176,6 +177,8 @@ export function cheminEnfantParent(enfant, foyer, parent) {
     [parent.x, parent.y],
   ];
 }
+
+const hauteurDeLaBarre = foyer => foyer.y + BARRE + VOIES[foyer.voie % VOIES.length];
 
 /** Un troisième conjoint est plus loin sur la rangée : son trait passe sous les cases qui les séparent. */
 export const hauteurDuCouple = foyer => foyer.y + (foyer.contourne ? CASE.hauteur / 2 + 9 : 0);
@@ -195,6 +198,7 @@ function peindreTraits(crayon, vue, etat, cadre) {
     crayon.lineWidth = epaisseur;
     if (parents.length > 1) unir(crayon, foyer, parents);
     if (enfants.length) descendre(crayon, foyer, enfants);
+    if (foyer.divorce && parents.length > 1) barrer(crayon, foyer, epaisseur);
     if (vue.z >= DETAILS && foyer.annee && parents.length > 1) ecrireAnnee(crayon, foyer);
   }
   peindreLiensLointains(crayon, etat, epaisseur);
@@ -219,9 +223,20 @@ function unir(crayon, foyer, [a, b]) {
   crayon.stroke();
 }
 
+/** Après un divorce, le « = » est barré : « ≠ ». */
+function barrer(crayon, foyer, epaisseur) {
+  const y = hauteurDuCouple(foyer);
+  crayon.beginPath();
+  crayon.moveTo(foyer.x - 6, y + 11);
+  crayon.lineTo(foyer.x + 6, y - 11);
+  crayon.lineWidth = 1.5 * epaisseur;
+  crayon.strokeStyle = CREME;
+  crayon.stroke();
+}
+
 /** Du couple à ses enfants : un trait qui descend, une barre, puis un trait par enfant. */
 function descendre(crayon, foyer, enfants) {
-  const barre = foyer.y + BARRE;
+  const barre = hauteurDeLaBarre(foyer);
   const depart = hauteurDuCouple(foyer) + (foyer.parents.length > 1 ? 2.4 : 0);
   const rayon = 9;
   crayon.beginPath();
@@ -230,7 +245,7 @@ function descendre(crayon, foyer, enfants) {
   for (const enfant of enfants) {
     if (enfant.presence < 0.01) continue;
     const ecart = enfant.x - foyer.x;
-    const bas = foyer.y + BARRE + (enfant.y - CASE.hauteur / 2 - barre) * enfant.presence;
+    const bas = barre + (enfant.y - CASE.hauteur / 2 - barre) * enfant.presence;
     crayon.moveTo(foyer.x, barre);
     if (Math.abs(ecart) > rayon) {
       crayon.lineTo(enfant.x - Math.sign(ecart) * rayon, barre);
@@ -246,7 +261,7 @@ function ecrireAnnee(crayon, foyer) {
   crayon.textAlign = 'center';
   crayon.textBaseline = 'middle';
   crayon.fillStyle = CREME;
-  crayon.fillText(foyer.annee, foyer.x, hauteurDuCouple(foyer) - 12);
+  crayon.fillText(foyer.annee, foyer.x, hauteurDuCouple(foyer) - (foyer.divorce ? 20 : 12));
 }
 
 /** Deux branches qui se rejoignent : un pointillé d'une case à l'autre. */

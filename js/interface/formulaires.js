@@ -185,20 +185,16 @@ export async function actualiser(options = {}) {
 export function ouvrirFiche(id) {
   const p = personne(id);
   const champs = champsPersonne(p);
-  const unions = p.unions.map(union => {
-    const conjoint = personne(union.conjoint);
-    const mariage = app.famille.F.get(union.famille).evenements.find(e => e.type === 'mariage');
-    return {
-      union,
-      saisie: champEvenement(nommerMariage(conjoint, mariage), mariage),
-    };
-  });
+  const unions = p.unions.map(({ famille, conjoint }) => ({
+    famille,
+    saisie: champsCouple(personne(conjoint), app.famille.F.get(famille).evenements),
+  }));
   const lire = () => {
     const change = champs.lire();
-    const mariages = unions
-      .map(u => ({ famille: u.union.famille, mariage: u.saisie.lire() }))
-      .filter(u => u.mariage);
-    const ajouts = mariages.map(union => preparer('union', { personne: id, ...union }));
+    const ajouts = unions
+      .map(({ famille, saisie }) => ({ famille, ...saisie.lire() }))
+      .filter(({ mariage, divorce }) => mariage || divorce)
+      .map(union => preparer('union', { personne: id, ...union }));
     if (Object.keys(change).length) ajouts.unshift(preparer('fiche', { personne: id, champs: change }));
     if (!ajouts.length) throw new Error('Vous n’avez rien changé.');
     return ajouts;
@@ -207,7 +203,7 @@ export function ouvrirFiche(id) {
     titre: p.nomLong,
     intro: 'Complétez ce que vous savez, laissez le reste. Tout peut être annulé plus tard.',
     brouillon: `fiche-${id}`,
-    blocs: [...champs.blocs, ...unions.map(u => u.saisie.bloc)],
+    blocs: [...champs.blocs, ...unions.flatMap(({ saisie }) => saisie.blocs)],
     verifier: () => trouverDoute(lire()),
     async enregistrer() {
       const ajouts = lire();
@@ -220,14 +216,50 @@ export function ouvrirFiche(id) {
 
 /** Sélecteur des lignes de la fiche que ces ajouts ont changées. */
 function trouverLignes(ajouts) {
-  const champs = ajouts.flatMap(ajout => Object.keys(ajout.champs ?? { mariage: ajout.mariage }));
+  const champs = ajouts.flatMap(ajout =>
+    ajout.champs ? Object.keys(ajout.champs) : evenementsDuCouple(ajout),
+  );
   return champs.map(nom => `[data-fait=${nom}]`).join();
 }
 
-/** Un couple n'est pas forcément marié : tant que le fichier ne le dit pas, le titre non plus. */
-function nommerMariage(conjoint, connu) {
-  const titre = conjoint ? `Mariage avec ${app.famille.nomPrecis(conjoint)}` : 'Mariage';
-  return connu ? titre : `${titre}, s’il a eu lieu`;
+/** Ce qu'un ajout dit d'un couple : 'mariage', 'divorce', ou les deux. */
+const evenementsDuCouple = ajout => ['mariage', 'divorce'].filter(type => ajout[type]);
+
+/**
+ * Le mariage d'un couple et son divorce, s'ils ont eu lieu. `lire` ne rend que ce qui a changé.
+ * Un couple n'est pas forcément marié : tant que le fichier ne le dit pas, le titre non plus.
+ */
+function champsCouple(conjoint, evenements = []) {
+  const [marie, separe] = ['mariage', 'divorce'].map(type => evenements.find(e => e.type === type));
+  const avec = conjoint ? ` avec ${app.famille.nomPrecis(conjoint)}` : '';
+  const mariage = champEvenement(`Mariage${avec}${marie ? '' : ', s’il a eu lieu'}`, marie);
+  const divorce = champAuBesoin('Ce couple a divorcé', `Divorce${avec.replace(' avec', ' d’avec')}`, separe);
+  return {
+    blocs: [mariage.bloc, ...divorce.blocs],
+    lire() {
+      const change = Object.entries({ mariage: mariage.lire(), divorce: divorce.lire() });
+      return Object.fromEntries(change.filter(([, evenement]) => evenement));
+    },
+  };
+}
+
+/** Une case à cocher qui ouvre une date et un lieu, tous deux facultatifs : un décès, un divorce. */
+function champAuBesoin(question, titre, connu) {
+  const coche = caseACocher(question, !!connu);
+  const champs = champEvenement(titre, connu);
+  const suivre = () => {
+    champs.bloc.hidden = !coche.valeur;
+  };
+  coche.entree.onchange = suivre;
+  suivre();
+  return {
+    blocs: [coche.bloc, champs.bloc],
+    lire() {
+      if (!coche.valeur) return connu ? { fait: false } : null; // noté par erreur
+      const change = champs.lire();
+      return change || !connu ? { ...change, fait: true } : null;
+    },
+  };
 }
 
 /**
@@ -253,15 +285,9 @@ function champsPersonne(p) {
   donnerExemple(avant.sexe);
   const sexe = choixVisible('Sexe', avant.sexe ? SEXES.slice(0, 2) : SEXES, avant.sexe, donnerExemple);
   const naissance = champEvenement('Naissance', p?.naissance);
-  const decede = caseACocher('Cette personne est décédée', !!p?.deces);
-  const deces = champEvenement('Décès', p?.deces);
+  const deces = champAuBesoin('Cette personne est décédée', 'Décès', p?.deces);
   const metiers = champ('Métier', avant.metiers, { exemple: 'Menuisier, cabaretier' });
-  const suivreDeces = () => {
-    deces.bloc.hidden = !decede.valeur;
-  };
-  decede.entree.onchange = suivreDeces;
-  suivreDeces();
-  const suite = [decede.bloc, deces.bloc, metiers.bloc];
+  const suite = [...deces.blocs, metiers.bloc];
   return {
     nom,
     sexe,
@@ -280,10 +306,8 @@ function champsPersonne(p) {
       if (metiers.valeur !== avant.metiers) change.metiers = metiers.valeur.split(/[,;]/);
       const quand = naissance.lire();
       if (quand) change.naissance = quand;
-      const fin = decede.valeur ? deces.lire() : null;
-      if (decede.valeur && !p?.deces) change.deces = { ...fin, fait: true };
-      else if (fin) change.deces = fin;
-      else if (p?.deces && !decede.valeur) change.deces = { fait: false }; // noté par erreur
+      const fin = deces.lire();
+      if (fin) change.deces = fin;
       return change;
     },
   };
@@ -305,17 +329,18 @@ export function ajouterProche(id, lienChoisi = null) {
   const lien = choixVisible(`Pour ${p.nomComplet}, c’est`, liens, lienChoisi ?? liens[0][0], () =>
     suivreLien(),
   );
-  const nommer = ({ conjoint }) =>
-    conjoint ? app.famille.nomPrecis(personne(conjoint)) : 'parent non précisé';
-  const unions = p.unions.map(u => [u.famille, nommer(u)]);
+  const unions = p.unions.map(u => [u.famille, nommerConjoint(u)]);
   const avec = choix('Avec', [...unions, ['', 'une autre personne']]);
   const autreParent = questionAutreParent(p);
+  const couple = champsCouple(null);
+  const blocCouple = element('div', {}, couple.blocs);
   const memeNom = boutonMemeNom(p.nom, champs.nom.entree);
   champs.nom.bloc.append(memeNom);
   const estParent = () => ['pere', 'mere'].includes(lien.valeur);
   const suivreLien = () => {
     avec.bloc.hidden = lien.valeur !== 'enfant' || !p.unions.length;
     if (autreParent) autreParent.bloc.hidden = lien.valeur !== 'conjoint';
+    blocCouple.hidden = lien.valeur !== 'conjoint';
     memeNom.hidden = !p.nom || !partageLeNom(p, lien.valeur);
     champs.sexe.bloc.hidden = estParent(); // le lien le dit déjà
     champs.donnerExemple(SEXE_DU_LIEN[lien.valeur] ?? champs.sexe.valeur);
@@ -333,12 +358,13 @@ export function ajouterProche(id, lienChoisi = null) {
       lien: lien.valeur,
       famille: famille[lien.valeur]?.() ?? null,
       champs: change,
+      ...(lien.valeur === 'conjoint' ? couple.lire() : {}),
     });
   };
   ouvrirFormulaire({
     titre: parentChoisi ? `${parentChoisi} ${avecDe(p.nomComplet)}` : 'Ajouter un proche',
     brouillon: `proche-${id}-${lienChoisi ?? ''}`,
-    blocs: [lien.bloc, avec.bloc, autreParent?.bloc, ...champs.blocs],
+    blocs: [lien.bloc, avec.bloc, autreParent?.bloc, ...champs.blocs, blocCouple],
     action: 'Ajouter à l’arbre',
     verifier: () => trouverDoute([lire()]),
     async enregistrer() {
@@ -350,6 +376,9 @@ export function ajouterProche(id, lienChoisi = null) {
     },
   });
 }
+
+const nommerConjoint = ({ conjoint }) =>
+  conjoint ? app.famille.nomPrecis(personne(conjoint)) : 'parent non précisé';
 
 function boutonMemeNom(nom, entree) {
   const recopier = () => {
@@ -424,7 +453,7 @@ export function decrireApport(apport) {
       `${qui} : ${Object.keys(apport.champs)
         .map(c => NOMS_CHAMPS[c])
         .join(', ')}`,
-    union: () => `${qui} : mariage`,
+    union: () => `${qui} : ${evenementsDuCouple(apport).join(', ')}`,
     note: () => `${qui} : « ${raccourcir(apport.texte)} »`,
     document: () => `${qui} : ${apport.nature.toLowerCase()}, « ${apport.titre} »`,
     personne: () =>

@@ -24,7 +24,11 @@ function controlerSans(exclues, ajouts) {
 
 /** La question nomme l'année si une seule date a été écrite. */
 function demander(ajouts) {
-  const evenements = ajouts.flatMap(ajout => [ajout.mariage, ...Object.values(ajout.champs ?? {})]);
+  const evenements = ajouts.flatMap(({ mariage, divorce, champs }) => [
+    mariage,
+    divorce,
+    ...Object.values(champs ?? {}),
+  ]);
   const annees = evenements.map(evenement => lireDate(evenement?.date ?? '')?.annee).filter(Boolean);
   return `Est-ce bien ${annees.length === 1 ? annees[0] : 'cela'} ?`;
 }

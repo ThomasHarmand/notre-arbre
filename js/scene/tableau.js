@@ -200,8 +200,9 @@ export class Tableau {
     this.foyers = plan.foyers.map(foyer => {
       const avant = anciensFoyers.get(foyer.id);
       const depuis = avant ? { x: avant.x, presence: avant.presence } : { x: foyer.x, presence: 0 };
-      const annee = anneeDuMariage(famille.F.get(foyer.id));
-      return { ...foyer, annee, ...depuis, vers: foyer.x, depuis };
+      const connu = famille.F.get(foyer.id);
+      const reperes = { annee: anneeDuMariage(connu), divorce: estDivorce(connu) };
+      return { ...foyer, ...reperes, ...depuis, vers: foyer.x, depuis };
     });
     this.foyerDe = new Map(this.foyers.map(foyer => [foyer.id, foyer]));
     this.rangs = plan.rangs.map(rang => ({ ...rang, annees: this.anneesDuRang(rang.ids) }));
@@ -601,5 +602,6 @@ export class Tableau {
   }
 }
 
+const estDivorce = foyer => Boolean(foyer?.evenements.some(e => e.type === 'divorce'));
 const anneeDuMariage = foyer =>
   foyer?.evenements.find(e => e.type === 'mariage' && e.date?.annee)?.date.annee ?? null;

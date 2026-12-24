@@ -85,6 +85,13 @@
   }
 }
 
+/* une fiche ouverte pousse les boutons vers la gauche : la légende leur laisse la place */
+@media (min-width: 1240px) and (max-width: 1659px) {
+  .avec-feuille #noms:not([hidden]) {
+    display: none;
+  }
+}
+
 @media (max-height: 500px) and (orientation: landscape) {
   .en-tableau::before {
     height: 88px;

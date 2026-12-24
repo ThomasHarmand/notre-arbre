@@ -90,14 +90,21 @@ const CONTROLES = {
     return { personne: reference(a.personne), champs };
   },
   union: a => {
-    const mariage = controlerEvenement(a.mariage);
-    exiger(mariage);
-    return { personne: reference(a.personne), famille: reference(a.famille), mariage };
+    const evenements = controlerCouple(a);
+    exiger(Object.keys(evenements).length);
+    return { personne: reference(a.personne), famille: reference(a.famille), ...evenements };
   },
   personne: a => {
     const champs = controlerChamps(a.champs);
     exiger(Object.hasOwn(LIENS, a.lien) && (champs.prenoms || champs.nom));
-    return { personne: reference(a.personne), lien: a.lien, famille: referenceOuRien(a.famille), champs };
+    const couple = a.lien === 'conjoint' ? controlerCouple(a) : {};
+    return {
+      personne: reference(a.personne),
+      lien: a.lien,
+      famille: referenceOuRien(a.famille),
+      champs,
+      ...couple,
+    };
   },
   note: a => {
     exiger(typeof a.texte === 'string');
@@ -180,6 +187,12 @@ function controlerChamps(brut) {
       .filter(Boolean)
       .slice(0, 12);
   return champs;
+}
+
+/** Le mariage et le divorce d'un couple, s'ils sont donnés. */
+function controlerCouple(brut) {
+  const evenements = Object.keys(DU_COUPLE).map(type => [type, controlerEvenement(brut[type])]);
+  return Object.fromEntries(evenements.filter(([, evenement]) => evenement));
 }
 
 /**
@@ -395,29 +408,54 @@ function decrireEvenement(evenement) {
   return [lireDate(valeur(evenement, 'DATE'))?.texte, lieu].filter(Boolean).join(', ') || 'sans date ni lieu';
 }
 
-const estMariage = n =>
-  n.tag === 'MARR' ||
-  n.tag === 'NMR' ||
-  (n.tag === 'EVEN' && /^(mariage|marriage)$/i.test(valeur(n, 'TYPE')));
+const estEcrit = (n, forme) => n.tag === 'EVEN' && forme.test(valeur(n, 'TYPE'));
+const DU_COUPLE = {
+  mariage: {
+    tag: 'MARR',
+    estLui: n => ['MARR', 'NMR'].includes(n.tag) || estEcrit(n, /^(mariage|marriage)$/i),
+  },
+  divorce: { tag: 'DIV', estLui: n => n.tag === 'DIV' || estEcrit(n, /^divorce$/i) },
+};
 
 function completerUnion(arbre, apport) {
   const famille = arbre.familles.get(apport.famille);
   if (!famille) throw new Refus('cette union n’est plus dans l’arbre');
   const epoux = ['HUSB', 'WIFE'].map(role => arbre.personnes.get(valeur(famille, role))).filter(Boolean);
-  reprendreMariage(famille, epoux);
-  const avant = poserEvenement(famille, 'MARR', apport.mariage, famille.enfants.find(estMariage));
-  for (const personne of epoux) noter(arbre, personne.id, 'mariage', apport, avant);
+  for (const [type, avant] of poserCouple(famille, epoux, apport)) {
+    for (const personne of epoux) noter(arbre, personne.id, type, apport, avant);
+  }
 }
 
-/** Certains logiciels notent le mariage sur la personne : s'il n'y a qu'une union, il passe sur l'union. */
-function reprendreMariage(famille, epoux) {
-  if (famille.enfants.some(estMariage)) return;
-  const unique = epoux.filter(p => valeurs(p, 'FAMS').length === 1);
-  const porteur = unique.find(p => p.enfants.some(estMariage));
-  if (!porteur) return;
-  famille.enfants.push({ ...porteur.enfants.find(estMariage), tag: 'MARR', val: '' });
-  for (const p of unique) p.enfants = p.enfants.filter(n => !estMariage(n));
+/** Écrit le mariage et le divorce donnés par l'ajout ; rend, pour chacun, ce qu'il y avait avant. */
+function poserCouple(famille, epoux, apport) {
+  const donnes = Object.entries(DU_COUPLE).filter(([type]) => apport[type]);
+  return donnes.map(([type, { tag, estLui }]) => {
+    reprendre(famille, epoux, { tag, estLui, change: apport[type] });
+    return [type, poserEvenement(famille, tag, apport[type], famille.enfants.find(estLui))];
+  });
 }
+
+/**
+ * Certains logiciels notent aussi le mariage ou le divorce sur la personne. S'il n'y a qu'une union, il passe
+ * sur l'union. S'il y est déjà et que sa date change, la copie de l'ancienne date disparaît.
+ */
+function reprendre(famille, epoux, { tag, estLui, change }) {
+  const connu = famille.enfants.find(estLui);
+  if (connu) {
+    const annee = anneeEcrite(connu);
+    const estCopie = n => estLui(n) && annee && anneeEcrite(n) === annee;
+    if (change.date == null && change.fait !== false) return;
+    for (const p of epoux) p.enfants = p.enfants.filter(n => !estCopie(n));
+    return;
+  }
+  const unique = epoux.filter(p => valeurs(p, 'FAMS').length === 1);
+  const porteur = unique.find(p => p.enfants.some(estLui));
+  if (!porteur) return;
+  famille.enfants.push({ ...porteur.enfants.find(estLui), tag, val: '' });
+  for (const p of unique) p.enfants = p.enfants.filter(n => !estLui(n));
+}
+
+const anneeEcrite = evenement => lireDate(valeur(evenement, 'DATE'))?.annee;
 
 function ajouterNote(arbre, apport) {
   const personne = personneDe(arbre, apport.personne);
@@ -467,6 +505,7 @@ const RATTACHEMENTS = {
     const famille = incomplete ?? creerUnion(arbre, proche, apport);
     famille.enfants.unshift(noeud(fils(famille, 'HUSB') ? 'WIFE' : 'HUSB', nouvelle.id));
     lier(nouvelle, 'FAMS', famille.id);
+    poserCouple(famille, [proche, nouvelle], apport);
   },
 };
 
