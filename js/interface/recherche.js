@@ -13,6 +13,7 @@ import {
   ouvrirDialogue,
   pluriel,
   rang,
+  libererMessage,
 } from './page.js';
 import { empiler, depiler } from './retour.js';
 import { appliquer, carteEntiere, choisirZone, selectionner } from './affichage.js';
@@ -63,6 +64,7 @@ export function ouvrirRecherche() {
 
 function fermerRecherche() {
   if (!$('#chercher').open) return;
+  libererMessage();
   $('#chercher').close();
   depiler('recherche');
 }
@@ -204,7 +206,7 @@ function chercherSiecle(texte) {
   if (!lu) return [];
   const siecle =
     +lu[1] || +(Object.entries(ROMAINS).find(([, romain]) => romain.toLowerCase() === lu[1])?.[0] ?? 0);
-  const personnes = [...app.famille.P.values()].filter(p => p.siecle === siecle);
+  const personnes = [...app.dessinee.P.values()].filter(p => p.siecle === siecle);
   if (!personnes.length) return [];
   const estimees = personnes.filter(p => p.estimee).length;
   const reserve = estimees ? `, dont ${pluriel(estimees, 'estimée')} d’après la famille` : '';

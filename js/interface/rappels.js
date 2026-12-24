@@ -9,12 +9,10 @@ import { appliquer, enHexa, montrerEnsemble, recentrerSur } from './affichage.js
 
 const CLE_CONSEIL = 'arbre-conseil-lu';
 
-let depart = null; // la personne au cœur de l'arbre à l'ouverture du site
-
 export function brancherRappels() {
   $('#filtre-actif').onclick = leverLesFiltres;
   $('#generations-reduites').onclick = montrerToutesLesGenerations;
-  $('#revenir').onclick = () => recentrerSur(depart.id);
+  $('#revenir').onclick = () => recentrerSur(app.depart);
   donnerConseil();
 }
 
@@ -77,12 +75,12 @@ function decrireGenerations() {
   return { texte: `${montrees} sur ${generations}`, suite: ' : toutes les montrer' };
 }
 
-/** Quelqu'un d'autre est au cœur de l'arbre : de quoi revenir à la personne de départ. */
+/** Quelqu'un d'autre est à la base de l'arbre : de quoi revenir à la personne de départ. */
 function decrireRetour() {
-  const { racine } = app.famille;
-  depart ??= racine;
-  if (journal.autreFichier || racine.id === depart.id) return null;
-  return { texte: `Revenir à ${depart.usuel || depart.nomComplet}` };
+  const { racine, P } = app.famille;
+  const depart = P.get(app.depart);
+  if (journal.autreFichier || !depart || racine === depart) return null;
+  return { texte: `Revenir à ${depart.usuel || depart.nomComplet}`, suite: ' et à toute la famille' };
 }
 
 export function leverLesFiltres() {

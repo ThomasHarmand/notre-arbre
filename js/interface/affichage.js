@@ -34,6 +34,7 @@ let enTravaux = false;
  * Construit la famille, le chêne et la carte à partir d'un texte GEDCOM. Une seule construction à la fois.
  * @param racine nom ou identifiant de la personne au pied de l'arbre
  * @param progression fonction (part, texte) pour la jauge d'accueil
+ * @param options.sousArbre ne dessine que la famille de la racine : les fiches et la recherche gardent tout le monde
  * @param options.garderFiche laisse la fiche ouverte : elle va être redessinée
  * @param options.zone partie de la carte à montrer, si c'est elle qui est à l'écran ; l'Europe sinon
  */
@@ -43,9 +44,15 @@ export async function planter(gedcom, racine, progression = null, options = {}) 
   let ancien = null;
   try {
     const famille = await lireFamille(gedcom, racine); // en cas d'erreur, l'arbre en place ne bouge pas
+    const { sousArbre = false } = options;
+    const dessinee = sousArbre
+      ? construireFamille(gedcom, app.atlas, { racine: famille.racine.id, sousArbre })
+      : famille;
     const nom = app.univers?.nom ?? new URLSearchParams(location.search).get('univers');
     ancien = arracher();
-    app.famille = famille;
+    Object.assign(app, { famille, dessinee });
+    if (!journal.autreFichier) app.depart ??= famille.racine.id;
+    if (!sousArbre) depiler('base');
     reinitialiserFiltre();
     await construireUnivers(nom, progression, options);
     if (ancien) app.scene.image(0); // le nouveau chêne reprend les effets de l’ancien, encore en mémoire
@@ -84,15 +91,15 @@ async function construireUnivers(nom, progression, { garderFiche = false, zone =
   const surCarte = nom === 'carte';
   progression?.(0.5, 'Le chêne prend racine…');
   await souffler();
-  app.chene = new Chene(app.famille, app.scene);
+  app.chene = new Chene(app.dessinee, app.scene);
   app.chene.libre = partLibre;
   app.chene.place = placeLibre;
   progression?.(0.8, 'Les bourgeons s’allument…');
   await souffler();
-  app.carte = new Carte(app.famille, app.scene, app.atlas);
+  app.carte = new Carte(app.dessinee, app.scene, app.atlas);
   app.carte.decaler = decaler;
   app.carte.placeLibre = placeSurLaCarte;
-  dresserTableau(app.famille);
+  dresserTableau(app.dessinee);
   if (surCarte) await app.carte.charger(zone ?? carteEntiere());
   habiller();
   if (!garderFiche) cacherFiche();
@@ -140,13 +147,20 @@ export function entrerEnScene() {
   }, AVANT_RECUL);
 }
 
-export async function recentrerSur(id) {
-  message('L’arbre repousse autour de cette personne…', 0);
+/**
+ * Met quelqu'un à la base de l'arbre, avec sa seule famille autour. La personne de départ retrouve tout le monde.
+ * Le bouton retour du téléphone y ramène. « choisir » : la personne dont la fiche s'ouvre ensuite.
+ */
+export async function recentrerSur(id, { choisir = null } = {}) {
+  const sousArbre = !journal.autreFichier && id !== app.depart;
+  message(sousArbre ? 'L’arbre repousse autour de cette personne…' : 'Toute la famille revient…', 0);
   await souffler();
   try {
-    await planter(journal.gedcom, id);
+    await planter(journal.gedcom, id, null, { sousArbre });
+    if (sousArbre) empiler('base', () => recentrerSur(app.depart));
     cacherMessage();
-    entrerEnScene();
+    if (choisir) selectionner(choisir);
+    else entrerEnScene();
   } catch (erreur) {
     console.error(erreur);
     message(`Impossible de replanter l’arbre : ${erreur.message}`, 6000);
@@ -159,7 +173,8 @@ export async function replanterSurPlace(gedcom) {
   const { scene, chene, carte } = app;
   const vue = { position: scene.camera.position.clone(), cible: scene.controles.target.clone() };
   const remettreFiltres = retenirFiltres();
-  await planter(gedcom, app.famille.racine.id, null, { garderFiche: true, zone: carte.zone });
+  const sousArbre = app.dessinee !== app.famille;
+  await planter(gedcom, app.famille.racine.id, null, { garderFiche: true, zone: carte.zone, sousArbre });
   if (chene.saisonCible != null) app.chene.saisonCible = chene.saisonCible;
   app.chene.feuiller(chene.feuillu);
   if (chene.aplatCible) {
@@ -195,8 +210,10 @@ function retenirFiltres() {
 function habiller() {
   const { P, ancetres, generations, alertes, allege } = app.famille;
   document.title = nommerLArbre(app.famille);
-  const personnes = pluriel(P.size, 'personne') + (allege ? ` sur ${allege.total}` : '');
-  $('#surtitre').textContent = `${personnes}, ${pluriel(ancetres.length - 1, 'ancêtre')}`;
+  const [montrees, total] = [app.dessinee.P.size, allege?.total ?? P.size];
+  const personnes = pluriel(montrees, 'personne') + (montrees < total ? ` sur ${total}` : '');
+  const nombreAncetres = ancetres.length > 1 ? pluriel(ancetres.length - 1, 'ancêtre') : '';
+  $('#surtitre').textContent = [personnes, nombreAncetres].filter(Boolean).join(', ');
   $('#allege').textContent = decrireAllegement(app.famille);
   $('#allege').hidden = !allege;
   $('#nom-racine').textContent = document.title;
@@ -263,6 +280,7 @@ export function refleterUnivers() {
   $('#chronologie').hidden = !surCarte;
   $('#berceaux').hidden = !surCarte || carte.zones.length < 2;
   for (const n of tous('[data-univers]')) n.hidden = !n.dataset.univers.split(' ').includes(univers.nom);
+  if (univers === tableau) $('#deplier').hidden = !tableau.pliable;
   $('#deplier span').textContent = tableau.tout ? 'Ancêtres seuls' : 'Toute la famille';
   for (const b of tous('[data-saison]'))
     b.setAttribute('aria-pressed', +b.dataset.saison === (chene.saisonCible ?? 1));
@@ -405,9 +423,11 @@ export function montrerEnsemble(duree) {
 
 let visee = null; // { hauteur } de la feuille quand la caméra s'est posée ; null dès que l'on tourne la vue soi-même
 
+/** Rend une promesse si la personne n'est pas dans le sous-arbre affiché : toute la famille revient d'abord. */
 export function selectionner(id, { voler = true, chemin = 'racine' } = {}) {
   const personne = app.famille.P.get(id);
   if (!personne) return;
+  if (!app.dessinee.P.has(id)) return recentrerSur(app.depart, { choisir: id });
   if (lectureEnCours() === 'pousse') arreterLecture();
   Object.assign(filtre, { selection: id, chemin, lignee: null });
   apresUneFiche = true;

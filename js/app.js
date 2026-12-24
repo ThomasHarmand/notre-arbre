@@ -4,6 +4,8 @@ export const app = {
   corrections: null, // donnees/corrections.json : racine de l'arbre, positions de lieux, zones de la carte
   atlas: null, // communes de France (genealogie/lieux.js)
   famille: null, // personnes, unions, parenté (genealogie/famille.js)
+  dessinee: null, // ce qui est dessiné : toute la famille, ou seulement celle de la personne mise à la base
+  depart: null, // identifiant de la personne à la base de l'arbre à l'ouverture du site
   scene: null, // moteur 3D (scene/scene.js)
   chene: null,
   carte: null,

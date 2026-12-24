@@ -90,18 +90,28 @@ export function essayer(apport, fichiers = new Map()) {
 // --- Écriture
 
 /** Prépare un ajout signé par le profil de cet appareil. */
-export function preparer(type, contenu, id = nouvelIdentifiant()) {
+export function preparer(type, contenu, id = null) {
   const moi = monProfil();
-  const apport = valider({ v: 1, id, type, profil: moi?.id ?? null, auteur: moi?.nom, ...contenu });
+  const ecrire = numero =>
+    valider({ v: 1, id: numero, type, profil: moi?.id ?? null, auteur: moi?.nom, ...contenu });
+  const apport = ecrire(id ?? nouvelIdentifiant());
   if (!apport) throw new Error('Cet ajout est incomplet.');
-  return apport;
+  const dejaTente = id ? null : tentatives.get(empreinte(apport));
+  return dejaTente ? ecrire(dejaTente) : apport;
 }
+
+/** Ajouts dont l'envoi a échoué, contenu → numéro. Au deuxième essai, le même numéro évite tout doublon. */
+const tentatives = new Map();
+
+const empreinte = apport => JSON.stringify({ ...apport, id: null, date: null });
 
 /** Range un ajout, avec son fichier s'il en a un. Le fichier part d'abord : un ajout ne pointe jamais dans le vide. */
 export async function ranger(apport, octets = null) {
   if (!peutEcrire()) throw new Error('L’arbre est en lecture seule.');
+  tentatives.set(empreinte(apport), apport.id);
   if (octets) await journal.rangement.ecrire(apport.fichier, octets);
   await journal.rangement.ecrire(`${apport.id}.json`, new TextEncoder().encode(JSON.stringify(apport)));
+  tentatives.delete(empreinte(apport));
   apports.set(apport.id, apport);
   if (apport.type === 'branche') branches.set(apport.fichier, new TextDecoder().decode(octets));
 }
@@ -113,15 +123,20 @@ export function retraitsDe(id) {
 
 // --- Profils
 
+let profilDeLaVisite = null; // si le navigateur refuse de retenir le profil, il vaut au moins jusqu'à la fermeture
+
 export function monProfil() {
+  let id = profilDeLaVisite;
   try {
-    return journal.profils.get(localStorage.getItem(CLE_PROFIL)) ?? null;
+    id = localStorage.getItem(CLE_PROFIL) ?? id;
   } catch {
-    return null; // mémoire du navigateur interdite
+    // mémoire du navigateur interdite
   }
+  return journal.profils.get(id) ?? null;
 }
 
 export function choisirProfil(id) {
+  profilDeLaVisite = id;
   try {
     localStorage.setItem(CLE_PROFIL, id);
   } catch {

@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <!-- L'empreinte sha256 est celle du texte de l'importmap plus bas : s'il change, la console du navigateur (touche F12) donne la nouvelle. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PqxyF7gcuLgzjNz7Q2rsPVeSvuLcyXCOrloS22sYhb0='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.github.com; media-src blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DuqJWMeFTA0JzVYtTGjzNUrcE6DhJoNbyxYgPtMetJY='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.github.com; media-src blob:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
   <!-- La publication remplace « ordinateur » par « coffre » dans la ligne suivante. -->
   <meta name="arbre" content="coffre">
-  <meta name="version" content="ed7ed2e3c7">
+  <meta name="version" content="aa8133d339">
   <title>Arbre généalogique d’Agathe</title>
   <meta name="description" content="Un arbre de famille en relief.">
   <meta name="robots" content="noindex, nofollow">
@@ -22,23 +22,25 @@
   <link rel="stylesheet" href="css/recherche.css?v=ceea42210e">
   <link rel="stylesheet" href="css/ecran-large.css?v=4c0f790835">
   <link rel="stylesheet" href="css/rappels.css?v=317f498ab7">
-  <link rel="stylesheet" href="css/fiche.css?v=6286dc57e6">
+  <link rel="stylesheet" href="css/fiche.css?v=71ea591c09">
   <link rel="stylesheet" href="css/vie.css?v=bf76746103">
   <link rel="stylesheet" href="css/souvenirs.css?v=812594e5ea">
   <link rel="stylesheet" href="css/panneaux.css?v=617b9c6a2f">
   <link rel="stylesheet" href="css/fenetre.css?v=aa11eae912">
+  <link rel="stylesheet" href="css/photo.css?v=9047582e1f">
   <link rel="stylesheet" href="css/tableau.css?v=2a0e4d0731">
   <link rel="stylesheet" href="css/texte-agrandi.css?v=0440de02e2">
-  <script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/","./js/app.js":"./js/app.js?v=ed54806251","./js/genealogie/apports.js":"./js/genealogie/apports.js?v=5aca72e5a4","./js/genealogie/branches.js":"./js/genealogie/branches.js?v=f1967c3130","./js/genealogie/controles.js":"./js/genealogie/controles.js?v=7fc5f6b451","./js/genealogie/famille.js":"./js/genealogie/famille.js?v=a9ffc858dd","./js/genealogie/gedcom.js":"./js/genealogie/gedcom.js?v=732af7708e","./js/genealogie/lieux.js":"./js/genealogie/lieux.js?v=7c6d0608c8","./js/genealogie/noeuds.js":"./js/genealogie/noeuds.js?v=a50869ca7c","./js/genealogie/noms.js":"./js/genealogie/noms.js?v=d5b7f725c1","./js/genealogie/parente.js":"./js/genealogie/parente.js?v=c145ae8a3d","./js/genealogie/saisie.js":"./js/genealogie/saisie.js?v=f9141cab7e","./js/genealogie/tableau-plis.js":"./js/genealogie/tableau-plis.js?v=50a28edcc6","./js/genealogie/tableau.js":"./js/genealogie/tableau.js?v=d4ca8de87a","./js/genealogie/vie.js":"./js/genealogie/vie.js?v=fe44c400a3","./js/interface/affichage.js":"./js/interface/affichage.js?v=78721c7392","./js/interface/atelier.js":"./js/interface/atelier.js?v=bf1b500791","./js/interface/brouillons.js":"./js/interface/brouillons.js?v=6b423f3ada","./js/interface/champs.js":"./js/interface/champs.js?v=656a40e4ab","./js/interface/commandes.js":"./js/interface/commandes.js?v=bac23801e2","./js/interface/dates-et-lieux.js":"./js/interface/dates-et-lieux.js?v=6ff7a76b29","./js/interface/documents.js":"./js/interface/documents.js?v=b5ffca4706","./js/interface/exports.js":"./js/interface/exports.js?v=13d269ed0a","./js/interface/feuille.js":"./js/interface/feuille.js?v=cb5324d544","./js/interface/fiche.js":"./js/interface/fiche.js?v=8bacf0e02f","./js/interface/formulaires.js":"./js/interface/formulaires.js?v=e1894378e7","./js/interface/frise.js":"./js/interface/frise.js?v=c38cf2cca9","./js/interface/greffe.js":"./js/interface/greffe.js?v=bebdfe1812","./js/interface/lecture.js":"./js/interface/lecture.js?v=472c1fe73f","./js/interface/legendes.js":"./js/interface/legendes.js?v=946710600a","./js/interface/mise-en-ligne.js":"./js/interface/mise-en-ligne.js?v=51180d7e3e","./js/interface/mp4.js":"./js/interface/mp4.js?v=5ae89a473d","./js/interface/notes.js":"./js/interface/notes.js?v=0666e990fc","./js/interface/page.js":"./js/interface/page.js?v=7bd1efb716","./js/interface/photo-tableau.js":"./js/interface/photo-tableau.js?v=5b119509bd","./js/interface/planche.js":"./js/interface/planche.js?v=355f7071cb","./js/interface/profils.js":"./js/interface/profils.js?v=b7f23f50ad","./js/interface/rappels.js":"./js/interface/rappels.js?v=771f5f3b13","./js/interface/recherche.js":"./js/interface/recherche.js?v=be9165cedc","./js/interface/recit.js":"./js/interface/recit.js?v=093cf274f4","./js/interface/ressemblance.js":"./js/interface/ressemblance.js?v=146e4b07e9","./js/interface/retour.js":"./js/interface/retour.js?v=5d2f6c6772","./js/interface/tableau.js":"./js/interface/tableau.js?v=7724c94135","./js/interface/vraisemblance.js":"./js/interface/vraisemblance.js?v=dbcbf8ce2d","./js/main.js":"./js/main.js?v=78ee9fda0b","./js/partage/coffre.js":"./js/partage/coffre.js?v=9d278f6c5f","./js/partage/depots.js":"./js/partage/depots.js?v=e18f9db5f7","./js/partage/journal.js":"./js/partage/journal.js?v=484410931f","./js/partage/porte.js":"./js/partage/porte.js?v=a4f6ff3346","./js/partage/publier.js":"./js/partage/publier.js?v=c68ba1992d","./js/partage/version.js":"./js/partage/version.js?v=f1288cf9ad","./js/scene/carte-lieux.js":"./js/scene/carte-lieux.js?v=79a9a36f60","./js/scene/carte-monde.js":"./js/scene/carte-monde.js?v=fa1b6513f9","./js/scene/carte-niveaux.js":"./js/scene/carte-niveaux.js?v=e4c4ad54bd","./js/scene/carte-recit.js":"./js/scene/carte-recit.js?v=854fa304c8","./js/scene/carte-relief.js":"./js/scene/carte-relief.js?v=20c66ef736","./js/scene/carte-table.js":"./js/scene/carte-table.js?v=d006bef1b2","./js/scene/carte.js":"./js/scene/carte.js?v=fee10f25e9","./js/scene/chene-bois.js":"./js/scene/chene-bois.js?v=3b47270563","./js/scene/chene-bourgeons.js":"./js/scene/chene-bourgeons.js?v=4217210443","./js/scene/chene-cadrage.js":"./js/scene/chene-cadrage.js?v=e4b9af5c27","./js/scene/chene-ciel.js":"./js/scene/chene-ciel.js?v=668a269da3","./js/scene/chene-commun.js":"./js/scene/chene-commun.js?v=a3d946513d","./js/scene/chene-cotes.js":"./js/scene/chene-cotes.js?v=789517e1a5","./js/scene/chene-decor.js":"./js/scene/chene-decor.js?v=3805a9a4c1","./js/scene/chene-detente.js":"./js/scene/chene-detente.js?v=304e40392c","./js/scene/chene-disposition.js":"./js/scene/chene-disposition.js?v=f9376b875a","./js/scene/chene-ecorce.js":"./js/scene/chene-ecorce.js?v=df4e0237b9","./js/scene/chene-ecriture.js":"./js/scene/chene-ecriture.js?v=b510666995","./js/scene/chene-feuilles.js":"./js/scene/chene-feuilles.js?v=439941540a","./js/scene/chene-garde.js":"./js/scene/chene-garde.js?v=2a47c2fc96","./js/scene/chene-motif.js":"./js/scene/chene-motif.js?v=0bdd43a59e","./js/scene/chene-noms.js":"./js/scene/chene-noms.js?v=d16bf104da","./js/scene/chene-places.js":"./js/scene/chene-places.js?v=bd601a745d","./js/scene/chene-plan-choisi.js":"./js/scene/chene-plan-choisi.js?v=050d9007e4","./js/scene/chene-plan-ensemble.js":"./js/scene/chene-plan-ensemble.js?v=5652f8e691","./js/scene/chene-plan.js":"./js/scene/chene-plan.js?v=f28136de4d","./js/scene/chene-plateau.js":"./js/scene/chene-plateau.js?v=98aca1297e","./js/scene/chene-regard.js":"./js/scene/chene-regard.js?v=b72ff37bb5","./js/scene/chene-saisons.js":"./js/scene/chene-saisons.js?v=bb8779c1f1","./js/scene/chene-seve.js":"./js/scene/chene-seve.js?v=00c7b32370","./js/scene/chene-traits.js":"./js/scene/chene-traits.js?v=cdfeabd130","./js/scene/chene-tubes.js":"./js/scene/chene-tubes.js?v=bcff734c71","./js/scene/chene-unions.js":"./js/scene/chene-unions.js?v=71904c7ff1","./js/scene/chene.js":"./js/scene/chene.js?v=a04ed90343","./js/scene/etiquettes.js":"./js/scene/etiquettes.js?v=0b5f669507","./js/scene/rendu.js":"./js/scene/rendu.js?v=aa6f701693","./js/scene/scene.js":"./js/scene/scene.js?v=b21f3e29f4","./js/scene/tableau-dessin.js":"./js/scene/tableau-dessin.js?v=4e85c11e68","./js/scene/tableau.js":"./js/scene/tableau.js?v=5198917dd8","./js/secours.js":"./js/secours.js?v=9609a53067"}}</script>
-  <link rel="modulepreload" href="js/main.js?v=78ee9fda0b">
+  <script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/","./js/app.js":"./js/app.js?v=25f6ff7d66","./js/genealogie/apports.js":"./js/genealogie/apports.js?v=5aca72e5a4","./js/genealogie/branches.js":"./js/genealogie/branches.js?v=f1967c3130","./js/genealogie/controles.js":"./js/genealogie/controles.js?v=7fc5f6b451","./js/genealogie/famille.js":"./js/genealogie/famille.js?v=6d5cfffac8","./js/genealogie/gedcom.js":"./js/genealogie/gedcom.js?v=732af7708e","./js/genealogie/lieux.js":"./js/genealogie/lieux.js?v=7c6d0608c8","./js/genealogie/noeuds.js":"./js/genealogie/noeuds.js?v=a50869ca7c","./js/genealogie/noms.js":"./js/genealogie/noms.js?v=d5b7f725c1","./js/genealogie/parente.js":"./js/genealogie/parente.js?v=c145ae8a3d","./js/genealogie/saisie.js":"./js/genealogie/saisie.js?v=f9141cab7e","./js/genealogie/sous-arbre.js":"./js/genealogie/sous-arbre.js?v=b240b86a3d","./js/genealogie/tableau-plis.js":"./js/genealogie/tableau-plis.js?v=833f0d8fc8","./js/genealogie/tableau.js":"./js/genealogie/tableau.js?v=d4ca8de87a","./js/genealogie/vie.js":"./js/genealogie/vie.js?v=fe44c400a3","./js/interface/affichage.js":"./js/interface/affichage.js?v=8e4616be38","./js/interface/atelier.js":"./js/interface/atelier.js?v=bf1b500791","./js/interface/brouillons.js":"./js/interface/brouillons.js?v=6b423f3ada","./js/interface/champs.js":"./js/interface/champs.js?v=656a40e4ab","./js/interface/commandes.js":"./js/interface/commandes.js?v=d38b4d150b","./js/interface/dates-et-lieux.js":"./js/interface/dates-et-lieux.js?v=6ff7a76b29","./js/interface/documents.js":"./js/interface/documents.js?v=3a65be43f4","./js/interface/exports.js":"./js/interface/exports.js?v=13d269ed0a","./js/interface/feuille.js":"./js/interface/feuille.js?v=cb5324d544","./js/interface/fiche.js":"./js/interface/fiche.js?v=a1134e85c1","./js/interface/formulaires.js":"./js/interface/formulaires.js?v=e78d585576","./js/interface/frise.js":"./js/interface/frise.js?v=9b17d74e32","./js/interface/greffe.js":"./js/interface/greffe.js?v=bebdfe1812","./js/interface/images.js":"./js/interface/images.js?v=c625d1bb34","./js/interface/lecture.js":"./js/interface/lecture.js?v=472c1fe73f","./js/interface/legendes.js":"./js/interface/legendes.js?v=5d08786406","./js/interface/mise-en-ligne.js":"./js/interface/mise-en-ligne.js?v=51180d7e3e","./js/interface/mp4.js":"./js/interface/mp4.js?v=5ae89a473d","./js/interface/notes.js":"./js/interface/notes.js?v=94ddcbdf6b","./js/interface/page.js":"./js/interface/page.js?v=fa0a97a242","./js/interface/photo-tableau.js":"./js/interface/photo-tableau.js?v=5b119509bd","./js/interface/planche.js":"./js/interface/planche.js?v=355f7071cb","./js/interface/prise.js":"./js/interface/prise.js?v=75bb53fccf","./js/interface/profils.js":"./js/interface/profils.js?v=cd5f17c23c","./js/interface/rappels.js":"./js/interface/rappels.js?v=3193f0e30f","./js/interface/recadrage.js":"./js/interface/recadrage.js?v=93c99e5cff","./js/interface/recherche.js":"./js/interface/recherche.js?v=c6a0d66742","./js/interface/recit.js":"./js/interface/recit.js?v=093cf274f4","./js/interface/ressemblance.js":"./js/interface/ressemblance.js?v=146e4b07e9","./js/interface/retour.js":"./js/interface/retour.js?v=5d2f6c6772","./js/interface/tableau.js":"./js/interface/tableau.js?v=9ad49600a5","./js/interface/vraisemblance.js":"./js/interface/vraisemblance.js?v=dbcbf8ce2d","./js/main.js":"./js/main.js?v=b8f765e40b","./js/partage/coffre.js":"./js/partage/coffre.js?v=4ca4ac250e","./js/partage/depots.js":"./js/partage/depots.js?v=a7dae60ae7","./js/partage/journal.js":"./js/partage/journal.js?v=1e3a0200cb","./js/partage/porte.js":"./js/partage/porte.js?v=a4f6ff3346","./js/partage/publier.js":"./js/partage/publier.js?v=c68ba1992d","./js/partage/version.js":"./js/partage/version.js?v=f1288cf9ad","./js/scene/carte-lieux.js":"./js/scene/carte-lieux.js?v=79a9a36f60","./js/scene/carte-monde.js":"./js/scene/carte-monde.js?v=fa1b6513f9","./js/scene/carte-niveaux.js":"./js/scene/carte-niveaux.js?v=e4c4ad54bd","./js/scene/carte-recit.js":"./js/scene/carte-recit.js?v=854fa304c8","./js/scene/carte-relief.js":"./js/scene/carte-relief.js?v=20c66ef736","./js/scene/carte-table.js":"./js/scene/carte-table.js?v=d006bef1b2","./js/scene/carte.js":"./js/scene/carte.js?v=fee10f25e9","./js/scene/chene-bois.js":"./js/scene/chene-bois.js?v=3b47270563","./js/scene/chene-bourgeons.js":"./js/scene/chene-bourgeons.js?v=4217210443","./js/scene/chene-cadrage.js":"./js/scene/chene-cadrage.js?v=e4b9af5c27","./js/scene/chene-ciel.js":"./js/scene/chene-ciel.js?v=668a269da3","./js/scene/chene-commun.js":"./js/scene/chene-commun.js?v=a3d946513d","./js/scene/chene-cotes.js":"./js/scene/chene-cotes.js?v=789517e1a5","./js/scene/chene-decor.js":"./js/scene/chene-decor.js?v=3805a9a4c1","./js/scene/chene-detente.js":"./js/scene/chene-detente.js?v=304e40392c","./js/scene/chene-disposition.js":"./js/scene/chene-disposition.js?v=f9376b875a","./js/scene/chene-ecorce.js":"./js/scene/chene-ecorce.js?v=df4e0237b9","./js/scene/chene-ecriture.js":"./js/scene/chene-ecriture.js?v=b510666995","./js/scene/chene-feuilles.js":"./js/scene/chene-feuilles.js?v=439941540a","./js/scene/chene-garde.js":"./js/scene/chene-garde.js?v=2a47c2fc96","./js/scene/chene-motif.js":"./js/scene/chene-motif.js?v=0bdd43a59e","./js/scene/chene-noms.js":"./js/scene/chene-noms.js?v=d16bf104da","./js/scene/chene-places.js":"./js/scene/chene-places.js?v=bd601a745d","./js/scene/chene-plan-choisi.js":"./js/scene/chene-plan-choisi.js?v=050d9007e4","./js/scene/chene-plan-ensemble.js":"./js/scene/chene-plan-ensemble.js?v=5652f8e691","./js/scene/chene-plan.js":"./js/scene/chene-plan.js?v=f28136de4d","./js/scene/chene-plateau.js":"./js/scene/chene-plateau.js?v=98aca1297e","./js/scene/chene-regard.js":"./js/scene/chene-regard.js?v=b72ff37bb5","./js/scene/chene-saisons.js":"./js/scene/chene-saisons.js?v=bb8779c1f1","./js/scene/chene-seve.js":"./js/scene/chene-seve.js?v=00c7b32370","./js/scene/chene-traits.js":"./js/scene/chene-traits.js?v=cdfeabd130","./js/scene/chene-tubes.js":"./js/scene/chene-tubes.js?v=bcff734c71","./js/scene/chene-unions.js":"./js/scene/chene-unions.js?v=71904c7ff1","./js/scene/chene.js":"./js/scene/chene.js?v=a04ed90343","./js/scene/etiquettes.js":"./js/scene/etiquettes.js?v=0b5f669507","./js/scene/rendu.js":"./js/scene/rendu.js?v=aa6f701693","./js/scene/scene.js":"./js/scene/scene.js?v=b21f3e29f4","./js/scene/tableau-dessin.js":"./js/scene/tableau-dessin.js?v=4e85c11e68","./js/scene/tableau.js":"./js/scene/tableau.js?v=deb0ec8101","./js/secours.js":"./js/secours.js?v=9609a53067"}}</script>
+  <link rel="modulepreload" href="js/main.js?v=b8f765e40b">
   <link rel="modulepreload" href="lib/three/three.module.js">
   <link rel="modulepreload" href="lib/three/three.core.js">
-<link rel="modulepreload" href="js/app.js?v=ed54806251">
+<link rel="modulepreload" href="js/app.js?v=25f6ff7d66">
 <link rel="modulepreload" href="js/genealogie/gedcom.js?v=732af7708e">
 <link rel="modulepreload" href="js/genealogie/lieux.js?v=7c6d0608c8">
-<link rel="modulepreload" href="js/genealogie/famille.js?v=a9ffc858dd">
+<link rel="modulepreload" href="js/genealogie/famille.js?v=6d5cfffac8">
 <link rel="modulepreload" href="js/genealogie/parente.js?v=c145ae8a3d">
 <link rel="modulepreload" href="js/genealogie/controles.js?v=7fc5f6b451">
+<link rel="modulepreload" href="js/genealogie/sous-arbre.js?v=b240b86a3d">
 <link rel="modulepreload" href="js/scene/scene.js?v=b21f3e29f4">
 <link rel="modulepreload" href="js/scene/etiquettes.js?v=0b5f669507">
 <link rel="modulepreload" href="js/scene/rendu.js?v=aa6f701693">
@@ -69,18 +71,18 @@
 <link rel="modulepreload" href="js/scene/chene-traits.js?v=cdfeabd130">
 <link rel="modulepreload" href="js/scene/chene-saisons.js?v=bb8779c1f1">
 <link rel="modulepreload" href="js/scene/chene-seve.js?v=00c7b32370">
-<link rel="modulepreload" href="js/partage/depots.js?v=e18f9db5f7">
-<link rel="modulepreload" href="js/partage/coffre.js?v=9d278f6c5f">
+<link rel="modulepreload" href="js/partage/depots.js?v=a7dae60ae7">
+<link rel="modulepreload" href="js/partage/coffre.js?v=4ca4ac250e">
 <link rel="modulepreload" href="js/partage/porte.js?v=a4f6ff3346">
-<link rel="modulepreload" href="js/partage/journal.js?v=484410931f">
+<link rel="modulepreload" href="js/partage/journal.js?v=1e3a0200cb">
 <link rel="modulepreload" href="js/genealogie/apports.js?v=5aca72e5a4">
 <link rel="modulepreload" href="js/genealogie/saisie.js?v=f9141cab7e">
 <link rel="modulepreload" href="js/genealogie/noeuds.js?v=a50869ca7c">
 <link rel="modulepreload" href="js/genealogie/branches.js?v=f1967c3130">
 <link rel="modulepreload" href="js/partage/version.js?v=f1288cf9ad">
-<link rel="modulepreload" href="js/interface/page.js?v=7bd1efb716">
+<link rel="modulepreload" href="js/interface/page.js?v=fa0a97a242">
 <link rel="modulepreload" href="js/interface/retour.js?v=5d2f6c6772">
-<link rel="modulepreload" href="js/interface/affichage.js?v=78721c7392">
+<link rel="modulepreload" href="js/interface/affichage.js?v=8e4616be38">
 <link rel="modulepreload" href="js/scene/carte.js?v=fee10f25e9">
 <link rel="modulepreload" href="js/genealogie/noms.js?v=d5b7f725c1">
 <link rel="modulepreload" href="js/scene/carte-lieux.js?v=79a9a36f60">
@@ -92,28 +94,31 @@
 <link rel="modulepreload" href="js/interface/feuille.js?v=cb5324d544">
 <link rel="modulepreload" href="js/interface/lecture.js?v=472c1fe73f">
 <link rel="modulepreload" href="js/interface/recit.js?v=093cf274f4">
-<link rel="modulepreload" href="js/interface/fiche.js?v=8bacf0e02f">
+<link rel="modulepreload" href="js/interface/fiche.js?v=a1134e85c1">
 <link rel="modulepreload" href="js/genealogie/vie.js?v=fe44c400a3">
-<link rel="modulepreload" href="js/interface/frise.js?v=c38cf2cca9">
-<link rel="modulepreload" href="js/interface/formulaires.js?v=e1894378e7">
+<link rel="modulepreload" href="js/interface/frise.js?v=9b17d74e32">
+<link rel="modulepreload" href="js/interface/formulaires.js?v=e78d585576">
 <link rel="modulepreload" href="js/interface/champs.js?v=656a40e4ab">
 <link rel="modulepreload" href="js/interface/dates-et-lieux.js?v=6ff7a76b29">
 <link rel="modulepreload" href="js/interface/brouillons.js?v=6b423f3ada">
-<link rel="modulepreload" href="js/interface/profils.js?v=b7f23f50ad">
+<link rel="modulepreload" href="js/interface/profils.js?v=cd5f17c23c">
 <link rel="modulepreload" href="js/interface/atelier.js?v=bf1b500791">
-<link rel="modulepreload" href="js/interface/recherche.js?v=be9165cedc">
+<link rel="modulepreload" href="js/interface/recherche.js?v=c6a0d66742">
 <link rel="modulepreload" href="js/interface/ressemblance.js?v=146e4b07e9">
 <link rel="modulepreload" href="js/interface/vraisemblance.js?v=dbcbf8ce2d">
-<link rel="modulepreload" href="js/interface/documents.js?v=b5ffca4706">
-<link rel="modulepreload" href="js/interface/notes.js?v=0666e990fc">
-<link rel="modulepreload" href="js/interface/rappels.js?v=771f5f3b13">
-<link rel="modulepreload" href="js/interface/legendes.js?v=946710600a">
-<link rel="modulepreload" href="js/interface/tableau.js?v=7724c94135">
-<link rel="modulepreload" href="js/scene/tableau.js?v=5198917dd8">
+<link rel="modulepreload" href="js/interface/documents.js?v=3a65be43f4">
+<link rel="modulepreload" href="js/interface/images.js?v=c625d1bb34">
+<link rel="modulepreload" href="js/interface/recadrage.js?v=93c99e5cff">
+<link rel="modulepreload" href="js/interface/prise.js?v=75bb53fccf">
+<link rel="modulepreload" href="js/interface/notes.js?v=94ddcbdf6b">
+<link rel="modulepreload" href="js/interface/rappels.js?v=3193f0e30f">
+<link rel="modulepreload" href="js/interface/legendes.js?v=5d08786406">
+<link rel="modulepreload" href="js/interface/tableau.js?v=9ad49600a5">
+<link rel="modulepreload" href="js/scene/tableau.js?v=deb0ec8101">
 <link rel="modulepreload" href="js/genealogie/tableau.js?v=d4ca8de87a">
-<link rel="modulepreload" href="js/genealogie/tableau-plis.js?v=50a28edcc6">
+<link rel="modulepreload" href="js/genealogie/tableau-plis.js?v=833f0d8fc8">
 <link rel="modulepreload" href="js/scene/tableau-dessin.js?v=4e85c11e68">
-<link rel="modulepreload" href="js/interface/commandes.js?v=bac23801e2">
+<link rel="modulepreload" href="js/interface/commandes.js?v=d38b4d150b">
 </head>
 
 <body class="charge">
@@ -129,12 +134,15 @@
       <symbol id="i-chercher" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
       <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7.500h9M18.500 7.500H20M4 16.500h1.500M11 16.500h9"/><circle cx="15.800" cy="7.500" r="2.500"/><circle cx="8.200" cy="16.500" r="2.500"/></symbol>
       <symbol id="i-recentrer" viewBox="0 0 24 24"><path d="M4 9V4.500h4.500M15.500 4.500H20V9M20 15v4.500h-4.500M8.500 19.500H4V15"/><circle cx="12" cy="12" r="2.500"/></symbol>
+      <symbol id="i-base" viewBox="0 0 24 24"><path d="M8 14.500h8v5.500H8ZM12 14.500V11M6 11h12M6 11V8.500M18 11V8.500"/><circle cx="6" cy="6" r="2.500"/><circle cx="18" cy="6" r="2.500"/></symbol>
       <symbol id="i-lignee" viewBox="0 0 24 24"><circle cx="12" cy="5.500" r="2.500"/><circle cx="6" cy="18.500" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
       <symbol id="i-fermer" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
       <symbol id="i-suite" viewBox="0 0 24 24"><path d="m9 5.500 6.500 6.500L9 18.500"/></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13"/></symbol>
       <symbol id="i-coche" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
       <symbol id="i-appareil" viewBox="0 0 24 24"><path d="M4 8.500h3.500L9 6h6l1.500 2.500H20v10.500H4Z"/><circle cx="12" cy="13.300" r="3.300"/></symbol>
+      <symbol id="i-recadrer" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
+      <symbol id="i-pivoter" viewBox="0 0 24 24"><path d="M19 12.500a7 7 0 1 1-2.500-5.900M17 2.500v4.500h-4.500"/></symbol>
       <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.500"/><circle cx="9" cy="10" r="1.600"/><path d="m4.500 17 4.500-4 3 2.500 3.500-3.500 4 4"/></symbol>
       <symbol id="i-fichier" viewBox="0 0 24 24"><path d="M6.500 3.500h7l4 4v13h-11ZM13.500 3.500v4h4M9.500 12h5M9.500 15.500h5"/></symbol>
       <symbol id="i-bulle" viewBox="0 0 24 24"><path d="M4 5.500h16v11h-9L6.500 20v-3.500H4ZM8 9.500h8M8 12.700h5"/></symbol>
@@ -350,6 +358,6 @@
 
   <noscript><p class="sans-script">Cet arbre a besoin de JavaScript pour s’afficher.</p></noscript>
   <script src="js/secours.js?v=9609a53067"></script>
-  <script type="module" src="js/main.js?v=78ee9fda0b"></script>
+  <script type="module" src="js/main.js?v=b8f765e40b"></script>
 </body>
 </html>

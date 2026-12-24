@@ -11,6 +11,14 @@ const FRAICHEUR = 5000; // ms : une liste aussi récente n'est pas redemandée
 const NOM_DOCUMENT = /^[0-9]{8}-[0-9]{6}-[a-z0-9]{8}\.[a-z]{3,4}$/;
 const BLOQUANTES = ['reseau', 'jeton', 'debordement', 'droits']; // erreurs qui concernent tout le rangement, pas un seul fichier
 
+const DELAI_REPONSE = 30_000; // ms avant de croire une demande perdue
+const DELAI_LECTURE = 180_000; // ms pour recevoir un gros fichier, une fois la réponse commencée
+const DELAI_COPIE = 1500; // ms laissées à l'appareil pour garder sa copie d'un envoi
+const DEBIT_MINIMAL = 15; // octets par ms : un gros envoi a droit à plus de temps
+
+/** Ce que l'on dit pendant une longue attente ; main.js le branche sur la page. */
+export const attente = { dire: () => {} };
+
 const attendre = ms => new Promise(fini => setTimeout(fini, ms));
 
 export class ErreurRangement extends Error {
@@ -21,6 +29,22 @@ export class ErreurRangement extends Error {
 }
 
 const QUE_FAIRE = 'Rechargez la page ; si cela continue, prévenez la personne qui gère l’arbre.';
+
+/** Une demande et sa réponse entière. Sans réponse à temps, elle échoue comme une coupure de réseau. */
+export async function interroger(adresse, options = {}) {
+  const arret = new AbortController();
+  const envoi = (options.body?.length ?? 0) / DEBIT_MINIMAL;
+  let minuterie = setTimeout(() => arret.abort(), DELAI_REPONSE + envoi);
+  try {
+    const { ok, status, headers, body } = await fetch(adresse, { ...options, signal: arret.signal });
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => arret.abort(), DELAI_LECTURE);
+    const contenu = body ? await new Response(body).arrayBuffer() : null;
+    return { ok, status, reponse: new Response(contenu, { status, headers }) };
+  } finally {
+    clearTimeout(minuterie);
+  }
+}
 
 /** Fichiers du site (carte, communes…). La porte d'entrée remplace `lire` quand le site est chiffré. */
 export const source = {
@@ -118,15 +142,17 @@ export class RangementGitHub {
     let reponse;
     try {
       const reglages = { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' };
-      reponse = await fetch(this.adresse + chemin, { ...options, ...reglages, headers: entetes });
+      ({ reponse } = await interroger(this.adresse + chemin, { ...options, ...reglages, headers: entetes }));
     } catch {
       if (essai >= 2) throw new ErreurRangement('reseau', 'Pas de connexion au rangement de la famille.');
+      if (options.body) attente.dire('La connexion est lente, on réessaie…');
       await attendre(700 * (essai + 1));
       return this.demander(chemin, options, essai + 1);
     }
     if (reponse.ok) return reponse;
     const pause = await this.pauseDemandee(reponse, essai);
     if (pause && essai < 4) {
+      if (options.body) attente.dire('Le rangement en ligne est occupé, on réessaie…');
       await attendre(pause);
       return this.demander(chemin, options, essai + 1);
     }
@@ -256,8 +282,9 @@ export class RangementGitHub {
       if (existant && !remplacer) return;
       try {
         await this.envoyer(chemin, contenu, existant);
-        if (ferme.length < MEMOIRE_MAX) await garderCopie(this.index.get(chemin), ferme);
-        await this.retenirListe();
+        // le fichier est arrivé : une mémoire lente ne doit pas faire croire le contraire
+        const copie = ferme.length < MEMOIRE_MAX ? garderCopie(this.index.get(chemin), ferme) : null;
+        await Promise.race([Promise.all([copie, this.retenirListe()]), attendre(DELAI_COPIE)]);
         return;
       } catch (erreur) {
         // 409 ou 422 : quelqu'un d'autre écrivait au même moment

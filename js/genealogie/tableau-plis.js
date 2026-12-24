@@ -1,6 +1,9 @@
 // L'arbre classique se déplie : il s'ouvre sur les ancêtres directs, et chaque foyer peut montrer le reste des
 // siens, frères, sœurs, conjoints et enfants. Un foyer est « déplié » quand son identifiant est dans « deplies ».
 
+const ANCETRES_RARES = 3; // la base et ses deux parents, au plus
+const DEPLIES_AU_DEPART = 40; // personnes
+
 /**
  * Identifiants des personnes à montrer : les ancêtres directs, puis de proche en proche les membres des foyers
  * dépliés. Replier un foyer cache donc aussi tout ce qui n'était montré que par lui.
@@ -57,6 +60,26 @@ export function poserPastilles(famille, visibles, deplies, { dessines, generatio
   return pastilles;
 }
 
+/**
+ * Les foyers dépliés à l'ouverture. Aucun, sauf quand la base n'a presque pas d'ancêtres connus : son arbre s'ouvre
+ * alors sur ses descendants, une génération après l'autre tant qu'ils restent lisibles.
+ */
+export function foyersAuDepart({ P, F, racine, ancetres }) {
+  const foyers = new Set();
+  if (ancetres.length > ANCETRES_RARES) return foyers;
+  let generation = [racine];
+  let nombre = ancetres.length;
+  while (generation.length) {
+    const suivants = new Set(generation.flatMap(({ unions }) => unions.map(union => union.famille)));
+    const enfants = [...suivants].flatMap(cle => F.get(cle).enfants);
+    nombre += enfants.length + suivants.size; // les enfants, et un conjoint par foyer
+    if (nombre > DEPLIES_AU_DEPART) break;
+    suivants.forEach(cle => foyers.add(cle));
+    generation = enfants.map(id => P.get(id));
+  }
+  return foyers;
+}
+
 /** Les foyers à déplier pour que cette personne apparaisse, en suivant son lien avec la racine. */
 export function foyersJusqua({ P, F }, id) {
   const chemin = [];
@@ -66,4 +89,21 @@ export function foyersJusqua({ P, F }, id) {
     if (commun && (p.gen === null || support.gen === null)) chemin.push(commun);
   }
   return chemin;
+}
+
+/** La personne, puis tous ses ascendants ou tous ses descendants. */
+export function autourDe({ P }, id, chemin) {
+  const vus = new Set([id]);
+  for (const vu of vus) {
+    const { pere, mere, enfants } = P.get(vu);
+    for (const suivant of chemin === 'ascendance' ? [pere, mere] : enfants) if (suivant) vus.add(suivant);
+  }
+  return [...vus].map(vu => P.get(vu));
+}
+
+/** De cette personne jusqu'à la racine, en suivant ce qui les relie. */
+export function chaineVers({ P }, id) {
+  const chaine = [];
+  for (let p = P.get(id); p; p = P.get(p.support)) chaine.push(p);
+  return chaine;
 }

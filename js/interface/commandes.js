@@ -181,7 +181,10 @@ function basculerHistoire() {
   toutDeselectionner();
   demarrerHistoire()
     .then(refleterUnivers)
-    .catch(erreur => console.warn(erreur.message));
+    .catch(erreur => {
+      console.warn(erreur.message);
+      message(`L’histoire ne peut pas démarrer. ${erreur.message}`, 7000);
+    });
 }
 
 // --- Le panneau « Affichage »
@@ -354,7 +357,9 @@ function brancherFichiers() {
   addEventListener('drop', e => {
     e.preventDefault();
     finir();
-    if (!$('dialog[open]')) recevoir([...e.dataTransfer.files]);
+    if ($('dialog[open]'))
+      message('Fermez d’abord cette fenêtre, puis déposez le fichier sur la page.', 6000);
+    else recevoir([...e.dataTransfer.files]);
   });
 }
 
@@ -450,7 +455,7 @@ function reculer() {
 
 /** Haut : père (Maj : mère). Bas : enfant, en restant sur le chemin de la racine. Côtés : frères et sœurs. */
 function marcherDansLArbre(touche, majuscule) {
-  const { P, F, racine } = app.famille;
+  const { P, F, racine } = app.dessinee;
   const p = P.get(filtre.selection);
   if (!p) return selectionner(racine.id);
   const fratrie = p.fratrie ? F.get(p.fratrie).enfants : [];

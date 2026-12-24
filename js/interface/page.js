@@ -99,6 +99,11 @@ export function message(texte, duree = 4200, action = null) {
   if (duree) minuterie = setTimeout(cacherMessage, duree);
 }
 
+/** À appeler avant de fermer une fenêtre : un message affiché dedans continue de se voir. */
+export function libererMessage() {
+  document.body.append($('#message'));
+}
+
 export function cacherMessage() {
   $('#message').hidden = true;
 }
@@ -112,16 +117,20 @@ export function annoncer(texte) {
 
 let quandParti = null; // à appeler quand le contenu actuel quitte l'écran
 let sortie = null; // animation de fermeture en cours
+let aGarder = () => false; // vrai si toucher à côté de la fenêtre ferait perdre quelque chose
 
 /**
  * Ouvre la fenêtre, ou remplace son contenu si elle est déjà ouverte.
  * @param options.large pour un document ; `petite` pour une simple question
  * @param options.surFermeture appelée une fois, quand ce contenu est fermé ou remplacé
+ * @param options.garder rend vrai quand seule la croix doit fermer, pas un doigt posé à côté
  */
-export function ouvrirDialogue(titre, contenu, { large = false, petite = false, surFermeture = null } = {}) {
+export function ouvrirDialogue(titre, contenu, options = {}) {
+  const { large = false, petite = false, surFermeture = null, garder = () => false } = options;
   const fenetre = $('#dialogue');
   prevenirDepart();
   quandParti = surFermeture;
+  aGarder = garder;
   sortie?.cancel();
   sortie = null;
   $('#dialogue-titre').textContent = titre;
@@ -167,12 +176,17 @@ export function fermerDialogue() {
 }
 
 function terminerFermeture(fenetre) {
-  document.body.append($('#message')); // un message affiché dans la fenêtre continue de se voir
+  libererMessage();
   fenetre.close();
   sortie.cancel();
   sortie = null;
   $('#dialogue-contenu').replaceChildren();
   if (document.activeElement === document.body) $('#toile').focus({ preventScroll: true });
+}
+
+/** La fenêtre reste ouverte, mais montre qu'elle a senti le toucher. */
+function tressaillir(fenetre) {
+  if (!mouvementReduit()) fenetre.animate({ transform: ['none', 'scale(1.015)', 'none'] }, 240);
 }
 
 export function brancherDialogue() {
@@ -184,7 +198,9 @@ export function brancherDialogue() {
     fermerDialogue();
   });
   fenetre.addEventListener('pointerdown', evenement => {
-    if (evenement.target === fenetre) fermerDialogue(); // à côté de la fenêtre
+    if (evenement.target !== fenetre) return;
+    if (aGarder()) tressaillir(fenetre);
+    else fermerDialogue(); // à côté de la fenêtre
   });
   window.visualViewport?.addEventListener('resize', ajusterAuClavier);
   window.visualViewport?.addEventListener('scroll', ajusterAuClavier);

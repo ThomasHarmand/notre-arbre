@@ -168,8 +168,11 @@ export async function dechiffrerObjet(cle, nom, fichier) {
 
 // --- La mémoire de l'appareil : la clé, si l'on reste connecté, et des copies toujours chiffrées des fichiers
 
+const PATIENCE_MEMOIRE = 3000; // ms : Safari laisse parfois cette demande sans réponse
+
 function ouvrirMemoire() {
   return new Promise((reussi, echoue) => {
+    setTimeout(() => echoue(new Error('La mémoire de l’appareil ne répond pas.')), PATIENCE_MEMOIRE);
     const demande = indexedDB.open('arbre-coffre', 1);
     demande.onupgradeneeded = () => {
       for (const rayon of ['cles', 'copies']) demande.result.createObjectStore(rayon);

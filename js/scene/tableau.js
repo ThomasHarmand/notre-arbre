@@ -1,7 +1,15 @@
 // L'arbre classique, à plat : ce qui est montré, où l'on regarde et ce qui bouge. Le dessin est dans
 // tableau-dessin.js, la place de chacun dans genealogie/tableau.js, les gestes dans interface/tableau.js.
 import { CASE, disposerTableau, idAttente } from '../genealogie/tableau.js';
-import { foyersDe, foyersJusqua, poserPastilles, trouverVisibles } from '../genealogie/tableau-plis.js';
+import {
+  autourDe,
+  chaineVers,
+  foyersAuDepart,
+  foyersDe,
+  foyersJusqua,
+  poserPastilles,
+  trouverVisibles,
+} from '../genealogie/tableau-plis.js';
 import { couleursDesNoms, grandsNoms, suitesDePeres } from '../genealogie/noms.js';
 import {
   PASTILLES_VISIBLES,
@@ -55,9 +63,10 @@ export class Tableau {
     const memeRacine = this.famille?.racine.id === famille.racine.id;
     this.famille = famille;
     if (!memeRacine) {
-      this.deplies.clear();
+      this.deplies = foyersAuDepart(famille);
       this.dejaVu = false;
     }
+    this.pliable = trouverVisibles(famille, foyersAuDepart(famille)).size < famille.P.size;
     for (const cle of this.deplies) if (!famille.F.has(cle)) this.deplies.delete(cle);
     const couleurDe = couleursDesNoms(famille);
     this.contenus = new Map();
@@ -80,7 +89,7 @@ export class Tableau {
   /** Montre toute la famille, ou seulement les ancêtres directs. L'ancêtre que l'on regarde reste en place. */
   deplierTout(oui) {
     const { id, x, y } = this.auCentre();
-    this.deplies = new Set(oui ? this.famille.F.keys() : []);
+    this.deplies = oui ? new Set(this.famille.F.keys()) : foyersAuDepart(this.famille);
     this.disposer();
     const { vers } = this.cases.get(id);
     const { vue } = this;
@@ -129,7 +138,7 @@ export class Tableau {
   /** La personne choisie, son ascendance ou sa descendance doivent être dépliées pour se voir. */
   deplierPour({ selection, chemin }) {
     const cles = foyersJusqua(this.famille, selection);
-    for (const p of chemin === 'racine' ? [] : this.autourDe(selection, chemin)) {
+    for (const p of chemin === 'racine' ? [] : autourDe(this.famille, selection, chemin)) {
       const { fratrie, unions } = p;
       cles.push(...(chemin === 'ascendance' ? [p.gen === null && fratrie] : unions.map(u => u.famille)));
     }
@@ -140,24 +149,13 @@ export class Tableau {
     }
   }
 
-  /** La personne, puis tous ses ascendants ou tous ses descendants. */
-  autourDe(id, chemin) {
-    const { P } = this.famille;
-    const vus = new Set([id]);
-    for (const vu of vus) {
-      const { pere, mere, enfants } = P.get(vu);
-      for (const suivant of chemin === 'ascendance' ? [pere, mere] : enfants) if (suivant) vus.add(suivant);
-    }
-    return [...vus].map(vu => P.get(vu));
-  }
-
   /** Identifiants mis en lumière, ou null si rien n'est choisi. */
   trouverAllumes() {
     const { selection, lignee, siecle, chemin } = this.filtre;
     const { P, racine } = this.famille;
     if (selection && P.has(selection)) {
-      const ids = this.chaineVers(selection).map(p => p.id);
-      if (chemin !== 'racine') ids.push(...this.autourDe(selection, chemin).map(p => p.id));
+      const ids = chaineVers(this.famille, selection).map(p => p.id);
+      if (chemin !== 'racine') ids.push(...autourDe(this.famille, selection, chemin).map(p => p.id));
       return new Set(ids);
     }
     if (lignee == null && !siecle) return null;
@@ -169,14 +167,6 @@ export class Tableau {
     if (attente) ids.push(idAttente(this.famille.lignees[lignee]), attente.enfant);
     if (siecle) ids.push(racine.id);
     return new Set(ids);
-  }
-
-  /** De la personne choisie jusqu'à la racine, en suivant ce qui les relie. */
-  chaineVers(id) {
-    const { P } = this.famille;
-    const chaine = [];
-    for (let p = P.get(id); p; p = P.get(p.support)) chaine.push(p);
-    return chaine;
   }
 
   // --- Les places
@@ -253,7 +243,7 @@ export class Tableau {
       this.trajet = null;
       return;
     }
-    const chaine = this.chaineVers(selection).reverse();
+    const chaine = chaineVers(this.famille, selection).reverse();
     if (chaine[0] !== this.famille.racine) this.trajet = null;
     else {
       this.surLeTrajet = new Set(chaine.map(p => p.id));
@@ -336,6 +326,7 @@ export class Tableau {
 
   /** À l'ouverture : la racine en bas, ses parents et grands-parents en entier, et la suite au-dessus. */
   vueOuverture() {
+    if (foyersAuDepart(this.famille).size) return this.vueDesDescendants();
     const place = this.placeLibre();
     const proches = [...this.cases.values()].filter(
       ({ id, vers }) => vers.rang <= RANGS_A_L_OUVERTURE && this.contenus.get(id).p?.gen !== null,
@@ -347,6 +338,14 @@ export class Tableau {
     const racine = this.cases.get(this.famille.racine.id).vers;
     const bas = Math.max(...proches.map(p => p.vers.y), racine.y) + CASE.hauteur / 2;
     return { x, y: bas - (place.bas - MARGE - this.vue.h / 2) / z, z };
+  }
+
+  /** Un arbre qui descend : tout s'il reste lisible, sinon la racine, ses conjoints et leurs enfants. */
+  vueDesDescendants() {
+    const entiere = this.vueEnsemble();
+    if (entiere.z >= ZOOM.foyer) return entiere;
+    const { id, unions, enfants } = this.famille.racine;
+    return this.cadrer([id, ...unions.map(union => union.conjoint), ...enfants], { mini: ZOOM.foyer });
   }
 
   /** La lignée, le nom ou le siècle éclairé ; tout l'arbre si rien ne l'est. */

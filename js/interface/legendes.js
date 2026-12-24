@@ -11,7 +11,7 @@ const tous = selecteur => document.querySelectorAll(selecteur);
 
 /** Remplit les légendes du titre et du panneau « Affichage ». */
 export function remplirLegendes() {
-  const { lignees } = app.famille;
+  const { lignees } = app.dessinee;
   const branches = () => [
     ...lignees.filter(l => !l.attente).map(boutonLignee),
     ...lignees.filter(l => l.attente).map(boutonAttente),
@@ -19,7 +19,7 @@ export function remplirLegendes() {
   for (const zone of tous('[data-legende=siecles]')) zone.replaceChildren(...boutonsSiecles());
   for (const zone of tous('[data-legende=lignees]')) zone.replaceChildren(...branches());
   $('#noms').replaceChildren(
-    ...grandsNoms(app.famille).map(({ nom, couleur }) => boutonNom(nom, nom, couleur)),
+    ...grandsNoms(app.dessinee).map(({ nom, couleur }) => boutonNom(nom, nom, couleur)),
   );
   const horsBranches = compterHorsBranches();
   $('#hors-branches').textContent = `Hors des branches : ${horsBranches}.`;
@@ -27,7 +27,7 @@ export function remplirLegendes() {
 }
 
 function boutonsSiecles() {
-  const dates = [...app.famille.P.values()].filter(p => !p.estimee);
+  const dates = [...app.dessinee.P.values()].filter(p => !p.estimee);
   const siecles = [...new Set(dates.map(p => p.siecle))].sort((a, b) => b - a);
   return siecles.map(siecle => {
     const couleur = enHexa(couleurSiecle(siecle));
@@ -59,7 +59,7 @@ function choisirLignee(choix) {
 
 /** Les lignées portent le nom du grand-père ou de la grand-mère dont elles partent. */
 export function proposerLignees() {
-  const { lignees, P } = app.famille;
+  const { lignees, P } = app.dessinee;
   const grandsParents = lignees.map(lignee => {
     if (lignee.attente) return boutonAttente(lignee);
     const { nomComplet } = P.get(lignee.tete);
@@ -78,7 +78,7 @@ export function proposerLignees() {
 
 /** Les grands noms de la famille, de la couleur qu'ils ont dans l'arbre classique. */
 function parNom() {
-  const boutons = grandsNoms(app.famille).map(({ nom, effectif, couleur }) => {
+  const boutons = grandsNoms(app.dessinee).map(({ nom, effectif, couleur }) => {
     const texte = element('span', {}, nom, element('small', {}, pluriel(effectif, 'personne')));
     return quiReferme(boutonNom(texte, nom, couleur), nom);
   });
@@ -112,7 +112,7 @@ function boutonAttente({ titre, precision, attente }) {
 
 /** Les personnes qu'aucune branche ne porte : la famille des conjoints, et ceux que le fichier ne relie à personne. */
 function compterHorsBranches() {
-  const compter = proximite => [...app.famille.P.values()].filter(p => p.proximite === proximite).length;
+  const compter = proximite => [...app.dessinee.P.values()].filter(p => p.proximite === proximite).length;
   const [allies, isoles] = [compter('allie'), compter('aucune')];
   return [allies && `${allies} par alliance`, isoles && `${isoles} sans lien connu`]
     .filter(Boolean)

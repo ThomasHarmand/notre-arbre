@@ -1,9 +1,9 @@
-// Les documents d'une personne : photographier ou choisir, vérifier et alléger, envoyer, puis montrer.
+// Les documents d'une personne : photographier ou choisir, recadrer, envoyer, puis montrer.
 import { app } from '../app.js';
 import { NATURES, nouvelIdentifiant } from '../genealogie/apports.js';
 import { avecDe } from '../genealogie/gedcom.js';
 import { nettoyer } from '../genealogie/saisie.js';
-import { journal, preparer, ranger, auteurDe, peutEcrire } from '../partage/journal.js';
+import { journal, monProfil, preparer, ranger, auteurDe, peutEcrire } from '../partage/journal.js';
 import {
   element,
   bouton,
@@ -12,35 +12,33 @@ import {
   message,
   cacherMessage,
   ouvrirDialogue,
+  fermerDialogue,
   dateLongue,
   pluriel,
 } from './page.js';
 import { champ, choix, caseACocher } from './champs.js';
+import {
+  MIME,
+  PHOTO_ENTIERE,
+  dessiner,
+  ouvrirDocument,
+  reconnaitreType,
+  terminerDocument,
+} from './images.js';
+import { Recadrage } from './recadrage.js';
+import { ouvrirPrise, noterAttente, oublierAttente, attenteInterrompue } from './prise.js';
 import { ouvrirFormulaire, actualiser, confirmerRetrait } from './formulaires.js';
+import { signer } from './profils.js';
 
-const IMAGES = 'image/jpeg,image/png,image/webp,image/gif'; // ainsi, l'iPhone convertit lui-même ses photos en JPEG
-const TYPES_ACCEPTES = `${IMAGES},application/pdf`;
-
-const TAILLE_LUE_MAX = 80e6; // octets, avant allègement
-const TAILLE_RANGEE_MAX = 20e6;
-const COTE_MAX = 2000; // px : assez pour relire un acte
-const POIDS_VISE = 500e3; // octets, pour une photo : le site reste léger
-const QUALITES = [0.86, 0.78, 0.7, 0.6]; // essayées dans l'ordre, jusqu'au poids visé
-const PHOTOS_SITUEES = ['jpg', 'heic', 'webp']; // redessinées même petites : la position GPS du téléphone disparaît
-const COTE_VIGNETTE = 320;
+const COTE_MINIATURE = 240; // px
 const FICHIERS_ENSEMBLE = 20;
-
-const MIME = {
-  jpg: 'image/jpeg',
-  png: 'image/png',
-  webp: 'image/webp',
-  gif: 'image/gif',
-  pdf: 'application/pdf',
-};
-const extensionDe = nom => nom.split('.').pop();
+const RAPPEL = 12_000; // ms : le temps de lire, puis de toucher le message
 
 /** Documents choisis mais pas encore envoyés, par personne : on les retrouve si la fenêtre se ferme trop tôt. */
 const enAttente = new Map();
+
+/** Vrai s'il reste des photos à envoyer : recharger la page les perdrait. */
+export const documentsEnAttente = () => enAttente.size > 0;
 
 // --- Sur la fiche
 
@@ -79,231 +77,281 @@ function rappelAttente(id) {
     'div',
     { className: 'reprise' },
     element('span', {}, `${pluriel(reste, 'document')} pas encore ${reste > 1 ? 'envoyés' : 'envoyé'}`),
-    bouton('Reprendre', () => proposerEnvoi(id, saisies), 'bouton'),
+    bouton('Reprendre', () => proposerEnvoi(id), 'bouton'),
   );
 }
 
 /** Trois entrées au doigt ; une seule à la souris, où l'on peut aussi glisser le fichier sur la page. */
 function sources(id) {
-  const choisir = proprietes => () => {
-    const entree = element('input', { type: 'file', ...proprietes });
-    if (proprietes.appareil) entree.setAttribute('capture', 'environment');
-    entree.onchange = () => joindreDocuments(id, entree.files);
-    entree.click();
-  };
+  const demander = source => () => demanderDocuments(id, { source });
   return element(
     'div',
     { className: 'sources' },
-    boutonIcone('appareil', 'Photographier', choisir({ accept: IMAGES, appareil: true }), 'au-doigt'),
-    boutonIcone('image', 'Mes photos', choisir({ accept: IMAGES, multiple: true }), 'au-doigt'),
-    boutonIcone('fichier', 'Un fichier', choisir({ accept: TYPES_ACCEPTES, multiple: true })),
+    boutonIcone('appareil', 'Photographier', demander('appareil'), 'au-doigt'),
+    boutonIcone('image', 'Mes photos', demander('photos'), 'au-doigt'),
+    boutonIcone('fichier', 'Un fichier', demander('fichier')),
   );
 }
 
-/** Ouvre directement l'appareil photo ou le choix d'une image, depuis le haut de la fiche. */
-export function choisirPhoto(id) {
-  const entree = element('input', { type: 'file', accept: IMAGES, multiple: true });
-  entree.onchange = () => joindreDocuments(id, entree.files);
-  entree.click();
+// --- Demander, puis préparer
+
+/** Le bouton « Photo » : au doigt, on choisit d'abord entre l'appareil et ses photos ; à la souris, un fichier. */
+export function choisirPhoto(id, reglages = {}) {
+  const auDoigt = matchMedia('(pointer: coarse)').matches;
+  return demanderDocuments(id, { source: auDoigt ? null : 'fichier', ...reglages });
 }
 
-// --- Préparer
-
-/** Vraie nature d'un fichier, lue dans ses premiers octets : l'extension peut mentir. */
-function reconnaitreType(octets) {
-  const debut = String.fromCharCode(...octets.subarray(0, 12));
-  if (debut.startsWith('\xff\xd8\xff')) return 'jpg';
-  if (debut.startsWith('\x89PNG')) return 'png';
-  if (debut.startsWith('GIF8')) return 'gif';
-  if (debut.startsWith('%PDF-')) return 'pdf';
-  if (debut.startsWith('RIFF') && debut.endsWith('WEBP')) return 'webp';
-  if (/^....ftyp(hei|hev|mif|msf)/s.test(debut)) return 'heic'; // photo d'iPhone
-  return null;
-}
-
-/** Rend { octets, extension, vignette } prêts à ranger, ou lève une erreur qui dit pourquoi c'est refusé. */
-export async function preparerDocument(fichier) {
-  if (!fichier.size) throw new Error('ce fichier est vide');
-  if (fichier.size > TAILLE_LUE_MAX) throw new Error(`ce fichier dépasse ${decrireTaille(TAILLE_LUE_MAX)}`);
-  const octets = new Uint8Array(await fichier.arrayBuffer());
-  const extension = reconnaitreType(octets);
-  if (!extension) throw new Error('seuls les photos (JPEG, PNG, WebP) et les PDF sont acceptés');
-  const pret =
-    extension === 'pdf' ? { octets, extension, vignette: '' } : await preparerPhoto(octets, extension);
-  if (pret.octets.length > TAILLE_RANGEE_MAX)
-    throw new Error(
-      `ce fichier pèse ${decrireTaille(pret.octets.length)}, le maximum est ${decrireTaille(TAILLE_RANGEE_MAX)}`,
-    );
-  return pret;
-}
-
-async function preparerPhoto(octets, extension) {
-  const image = await ouvrirImage(octets, extension);
-  const vignette = redessiner(image, COTE_VIGNETTE).toDataURL('image/jpeg', 0.74);
-  const lourde = octets.length > POIDS_VISE || Math.max(image.width, image.height) > COTE_MAX;
-  const aRefaire = PHOTOS_SITUEES.includes(extension) || (lourde && extension !== 'gif');
-  const pret = aRefaire ? { octets: await alleger(image), extension: 'jpg' } : { octets, extension };
-  image.close();
-  return { ...pret, vignette };
-}
-
-/** Réduit une photo, puis baisse la qualité juste ce qu'il faut. Rend les octets d'un JPEG. */
-async function alleger(image) {
-  const toile = redessiner(image, COTE_MAX);
-  let photo = null;
-  for (const qualite of QUALITES) {
-    photo = await enJpeg(toile, qualite);
-    if (photo.size <= POIDS_VISE) break;
-  }
-  return new Uint8Array(await photo.arrayBuffer());
-}
-
-async function ouvrirImage(octets, extension) {
-  try {
-    return await createImageBitmap(new Blob([octets]));
-  } catch {
-    if (extension === 'heic')
-      throw new Error(
-        'ce navigateur ne lit pas les photos au format de l’iPhone (HEIC). Envoyez-la depuis l’iPhone, ' +
-          'ou enregistrez-la d’abord en JPEG',
-      );
-    throw new Error('cette image est abîmée');
-  }
-}
-
-function redessiner(image, coteMax) {
-  const echelle = Math.min(1, coteMax / Math.max(image.width, image.height));
-  const toile = element('canvas', {
-    width: Math.max(1, Math.round(image.width * echelle)),
-    height: Math.max(1, Math.round(image.height * echelle)),
-  });
-  const dessin = toile.getContext('2d');
-  dessin.fillStyle = '#fff'; // sous les images transparentes
-  dessin.fillRect(0, 0, toile.width, toile.height);
-  dessin.imageSmoothingQuality = 'high';
-  dessin.drawImage(image, 0, 0, toile.width, toile.height);
-  return toile;
-}
-
-function enJpeg(toile, qualite) {
-  return new Promise((reussi, echoue) => {
-    toile.toBlob(
-      b => (b ? reussi(b) : echoue(new Error('cette image est trop grande pour cet appareil'))),
-      'image/jpeg',
-      qualite,
-    );
+/** `acte` : c'est l'image d'un acte, qui n'ira donc pas en tête de la fiche. */
+async function demanderDocuments(id, { source = null, annonce = '', acte = false } = {}) {
+  const connu = Boolean(monProfil());
+  if (!connu && !(await signer('Ajouter une photo'))) return; // sans quoi la photo prise n'aurait pas d'auteur
+  ouvrirPrise({
+    titre: `Une photo ${app.famille.de(app.famille.P.get(id))}`,
+    annonce,
+    source: connu ? source : null, // un nom vient d'être tapé : le navigateur exige un nouveau toucher
+    demarrer: () => noterAttente(id),
+    recevoir: fichiers => joindreDocuments(id, fichiers, { acte }),
+    renoncer: () => enAttente.size || oublierAttente(),
   });
 }
-
-function decrireTaille(octets) {
-  return octets > 1e6
-    ? `${(octets / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
-    : `${Math.max(1, Math.round(octets / 1e3))} Ko`;
-}
-
-// --- Ranger
 
 /** Prépare un ou plusieurs fichiers, puis propose de les ranger sur la fiche d'une personne. */
-export async function joindreDocuments(id, fichiers) {
-  if (!fichiers.length) return;
-  message('Préparation…', 0);
+export async function joindreDocuments(id, fichiers, { acte = false } = {}) {
+  const nombre = Math.min(fichiers.length, FICHIERS_ENSEMBLE);
+  if (!nombre) return;
+  noterAttente(id);
+  const etat = element('p', { className: 'prise-etat', role: 'status' }, 'Un instant…');
+  let fermee = false;
+  ouvrirDialogue(
+    nombre > 1 ? `Préparation de ${nombre} documents` : 'Préparation du document',
+    [etat, element('div', { className: 'envoi-en-cours' })],
+    { petite: true, garder: () => true, surFermeture: () => (fermee = true) },
+  );
   const prets = [];
   const refuses = [];
-  for (const fichier of [...fichiers].slice(0, FICHIERS_ENSEMBLE)) {
+  for (const [rang, fichier] of [...fichiers].slice(0, nombre).entries()) {
+    if (nombre > 1) etat.textContent = `${rang + 1} sur ${nombre}…`;
     try {
-      prets.push({ nom: fichier.name, ...(await preparerDocument(fichier)) });
+      prets.push(await ouvrirDocument(fichier));
     } catch (erreur) {
+      console.error(erreur);
       refuses.push(`${fichier.name} : ${erreur.message}.`);
     }
   }
-  if (fichiers.length > FICHIERS_ENSEMBLE)
+  if (fichiers.length > nombre)
     refuses.push(`Seuls les ${FICHIERS_ENSEMBLE} premiers sont là : ajoutez les autres ensuite.`);
-  cacherMessage();
-  if (!prets.length) {
-    message(refuses.join(' '), 8000);
-    return;
-  }
+  if (!prets.length) return montrerRefus(id, refuses.join(' '));
   const dejaLa = (enAttente.get(id) ?? []).filter(s => !s.range);
-  const saisies = [...dejaLa, ...prets.map(saisieDocument)];
-  enAttente.set(id, saisies);
-  proposerEnvoi(id, saisies, refuses.join(' '));
+  const seul = prets.length + dejaLa.length === 1;
+  const enTete = !acte && !aUnPortrait(id) && !dejaLa.length;
+  const saisies = prets.map((document, rang) =>
+    saisieDocument(document, {
+      ouvert: seul,
+      portrait: enTete && rang === 0 && document.extension !== 'pdf',
+    }),
+  );
+  enAttente.set(id, [...dejaLa, ...saisies]);
+  if (fermee) rappelerAttente(id);
+  else proposerEnvoi(id, refuses.join(' '));
 }
 
-function proposerEnvoi(id, saisies, intro = '') {
-  const p = app.famille.P.get(id);
-  const reste = saisies.filter(s => !s.range);
-  ouvrirFormulaire({
-    titre:
-      reste.length > 1
-        ? `${reste.length} documents ${app.famille.de(p)}`
-        : `Un document ${app.famille.de(p)}`,
-    intro,
-    blocs: reste.map(s => s.bloc),
-    action: 'Ranger sur sa fiche',
-    async enregistrer() {
-      for (const saisie of reste) {
-        if (!saisie.range) await envoyer(id, saisie); // ce qui est parti avant une coupure ne repart pas
-      }
-      enAttente.delete(id);
-      await actualiser({ arbre: false, choisir: id, montrer: '.doc:last-child' });
-      return reste.length > 1 ? 'Merci, les documents sont rangés.' : 'Merci, le document est rangé.';
-    },
-    surFermeture() {
-      if (enAttente.has(id)) actualiser({ arbre: false, choisir: id }); // la fiche rappelle ce qui attend
-    },
+const aUnPortrait = id => (journal.suivi.get(id)?.documents ?? []).some(d => d.portrait && d.vignette);
+
+function montrerRefus(id, raisons) {
+  if (!enAttente.size) oublierAttente();
+  ouvrirDialogue(
+    'Rien n’a été ajouté',
+    [
+      element('p', { className: 'prise-etat mal', role: 'alert' }, raisons),
+      boutonIcone('image', 'Recommencer', () => choisirPhoto(id), 'or'),
+    ],
+    { petite: true },
+  );
+}
+
+/** La page s'est refermée pendant une prise de vue : on le dit, et l'on propose de recommencer. */
+export function reprendreApresCoupure(ouvrirLaFiche) {
+  const id = attenteInterrompue();
+  oublierAttente();
+  if (!id || !peutEcrire() || !app.famille.P.has(id)) return;
+  ouvrirLaFiche(id);
+  demanderDocuments(id, {
+    annonce:
+      'Votre photo n’a pas été ajoutée : le site s’est rechargé entre-temps. Vous pouvez recommencer. ' +
+      'Si cela se reproduit, prenez d’abord la photo avec l’appareil, puis choisissez-la dans vos photos.',
   });
 }
 
-async function envoyer(id, saisie) {
+// --- Vérifier, recadrer, envoyer
+
+function proposerEnvoi(id, intro = '') {
+  const p = app.famille.P.get(id);
+  const reste = enAttente.get(id).filter(s => !s.range);
+  const photo = reste.every(s => s.document.extension !== 'pdf');
+  const quoi = photo ? 'photo' : 'document';
+  const un = photo ? 'Une photo' : 'Un document';
+  ouvrirFormulaire({
+    titre: `${reste.length > 1 ? pluriel(reste.length, quoi) : un} ${app.famille.de(p)}`,
+    intro,
+    blocs: reste.map(s => s.bloc),
+    action: 'Ranger sur sa fiche',
+    garder: () => true,
+    async enregistrer() {
+      const gardees = reste.filter(s => !s.retiree);
+      const enTete = gardees.some(s => s.portrait.valeur);
+      for (const saisie of gardees) await envoyer(id, saisie); // ce qui est parti avant une coupure ne repart pas
+      enAttente.delete(id);
+      oublierAttente();
+      await actualiser({ arbre: false, choisir: id, montrer: enTete ? '.portrait' : '.doc:last-child' });
+      const accord = photo ? 'e' : '';
+      return gardees.length > 1
+        ? `Merci, les ${quoi}s sont rangé${accord}s.`
+        : `Merci, ${photo ? 'la' : 'le'} ${quoi} est rangé${accord}.`;
+    },
+    surFermeture() {
+      if (enAttente.has(id)) rappelerAttente(id);
+    },
+  });
+  for (const saisie of reste) saisie.quandRetiree = () => retirerSaisie(id, saisie);
+}
+
+/** La fenêtre s'est fermée avant l'envoi : la fiche le rappelle, et le message aussi. */
+function rappelerAttente(id) {
+  const enCours = enAttente.get(id).some(s => s.envoi);
+  if (enCours) return; // l'envoi continue, et dira lui-même comment il finit
+  actualiser({ arbre: false, choisir: id }).catch(erreur => console.error(erreur));
+  message(
+    'Pas encore envoyé. Touchez ici pour reprendre.',
+    RAPPEL,
+    () => enAttente.has(id) && proposerEnvoi(id),
+  );
+}
+
+function retirerSaisie(id, saisie) {
+  saisie.retiree = true;
+  saisie.bloc.remove();
+  const reste = enAttente.get(id).filter(s => s !== saisie);
+  enAttente.set(id, reste);
+  if (reste.some(s => !s.range)) return;
+  enAttente.delete(id);
+  if (!enAttente.size) oublierAttente();
+  fermerDialogue();
+  actualiser({ arbre: false, choisir: id }).catch(erreur => console.error(erreur));
+}
+
+/** Un seul envoi à la fois pour un même document, même si l'on ferme la fenêtre et que l'on recommence. */
+function envoyer(id, saisie) {
+  if (saisie.range) return null;
+  saisie.envoi ??= tenterEnvoi(id, saisie).finally(() => (saisie.envoi = null));
+  return saisie.envoi;
+}
+
+async function tenterEnvoi(id, saisie) {
   const { avancement } = saisie;
-  avancement.className = 'avancement';
-  avancement.replaceChildren('Envoi…');
+  const dire = (texte, etat = '', nomIcone = null) => {
+    avancement.className = `avancement ${etat}`;
+    avancement.replaceChildren(nomIcone ? icone(nomIcone) : '', texte);
+  };
   const trait = element('div', { className: 'envoi-en-cours' });
   avancement.before(trait);
   try {
-    await rangerDocument(id, saisie);
+    dire('Préparation…');
+    const { apport, octets } = await composerApport(id, saisie);
+    dire('Envoi…');
+    await ranger(apport, octets);
     saisie.range = true;
-    avancement.classList.add('range');
-    avancement.replaceChildren(icone('coche'), 'Rangé');
+    dire('Rangé', 'range', 'coche');
   } catch (erreur) {
-    avancement.classList.add('mal');
-    avancement.replaceChildren(icone('alerte'), 'Pas encore envoyé');
+    dire('Pas encore envoyé', 'mal', 'alerte');
     throw new Error(`${erreur.message} Rien n’est perdu : touchez le bouton pour réessayer.`);
   } finally {
     trait.remove();
   }
 }
 
-function saisieDocument(document) {
-  const nom = nettoyer(document.nom.replace(/\.[^.]+$/, '').replaceAll('_', ' '), 120);
-  const parlant =
-    /[a-zà-ÿ]{3,}/i.test(nom) && !/^(img|image|dsc|dcim|pxl|photo|scan|screenshot|whatsapp)\b/i.test(nom);
-  const titre = champ('Titre', parlant ? nom : '', {
+/** L'ajout et son fichier. Au deuxième essai, on renvoie le même : arrivé sans réponse, il ne sera pas doublé. */
+async function composerApport(personne, saisie) {
+  const { document, titre, nature, portrait } = saisie;
+  const demande = {
+    personne,
+    titre: titre.valeur || nature.valeur,
+    nature: nature.valeur,
+    portrait: portrait.valeur,
+  };
+  const empreinte = JSON.stringify([demande, saisie.coupe]);
+  if (saisie.pret?.empreinte === empreinte) return saisie.pret;
+  const { octets, extension, vignette } = await terminerDocument(document, saisie.coupe);
+  const id = nouvelIdentifiant();
+  const apport = preparer('document', { ...demande, fichier: `${id}.${extension}`, vignette }, id);
+  saisie.pret = { empreinte, apport, octets };
+  return saisie.pret;
+}
+
+/**
+ * Le bloc d'un document : la photo à recadrer, son titre, sa nature. `ouvert` montre tout de suite le cadre.
+ * `depart` reprend les réponses d'un document déjà rangé.
+ */
+function saisieDocument(document, { ouvert = false, portrait: enTete = false, depart = null } = {}) {
+  const estPdf = document.extension === 'pdf';
+  const titre = champ('Titre', depart?.titre ?? devinerTitre(document.nom), {
     longueur: 140,
     exemple: 'Devant la maison, 1932',
-    aide: decrireTaille(document.octets.length),
   });
   const nature = choix(
     'Quel document ?',
     NATURES.map(n => [n, n]),
-    devinerNature(document),
+    depart?.nature ?? devinerNature(document),
   );
-  const portrait = caseACocher('Montrer cette photo en tête de sa fiche');
-  portrait.bloc.hidden = document.extension === 'pdf';
-  const apercu = document.vignette
-    ? element('img', { src: document.vignette, alt: 'Aperçu' })
-    : element('span', { className: 'pdf' }, 'PDF');
+  const portrait = caseACocher('Montrer cette photo en tête de sa fiche', enTete);
+  portrait.bloc.hidden = estPdf;
   const avancement = element('p', { className: 'avancement', role: 'status' });
-  const bloc = element(
+  const saisie = { document, titre, nature, portrait, avancement, coupe: PHOTO_ENTIERE, range: false };
+  saisie.image = estPdf ? element('span', { className: 'pdf' }, 'PDF') : imageARecadrer(saisie, ouvert);
+  saisie.bloc = element(
     'div',
     { className: 'doc-saisie' },
-    apercu,
+    saisie.image,
+    portrait.bloc,
     titre.bloc,
     nature.bloc,
-    portrait.bloc,
+    depart
+      ? ''
+      : bouton(
+          `Ne pas garder ${estPdf ? 'ce document' : 'cette photo'}`,
+          () => saisie.quandRetiree(),
+          'discret',
+        ),
     avancement,
   );
-  return { document, titre, nature, portrait, avancement, bloc, range: false };
+  return saisie;
+}
+
+/** Une miniature avec « Recadrer », ou le cadre lui-même. */
+function imageARecadrer(saisie, ouvert) {
+  const { document, portrait } = saisie;
+  const place = element('div', { className: 'image-saisie' });
+  const montrerCadre = () => {
+    const outil = new Recadrage(document.apercu, saisie.coupe, coupe => (saisie.coupe = coupe));
+    outil.montrerRond(portrait.valeur);
+    portrait.entree.onchange = () => outil.montrerRond(portrait.valeur);
+    place.replaceChildren(outil.bloc);
+    place.classList.add('ouverte');
+  };
+  if (ouvert) montrerCadre();
+  else
+    place.append(
+      dessiner(document.apercu, saisie.coupe, COTE_MINIATURE),
+      boutonIcone('recadrer', 'Recadrer', montrerCadre, 'bouton'),
+    );
+  return place;
+}
+
+/** Le nom du fichier sert de titre s'il a été choisi par quelqu'un, pas par l'appareil. */
+function devinerTitre(nomFichier) {
+  const nom = nettoyer(nomFichier.replace(/\.[^.]+$/, '').replaceAll('_', ' '), 120);
+  const parlant =
+    /[a-zà-ÿ]{3,}/i.test(nom) && !/^(img|image|dsc|dcim|pxl|photo|scan|screenshot|whatsapp)\b/i.test(nom);
+  return parlant ? nom : '';
 }
 
 function devinerNature({ nom, extension }) {
@@ -315,21 +363,40 @@ function devinerNature({ nom, extension }) {
   return extension === 'pdf' ? 'Autre document' : 'Photo';
 }
 
-async function rangerDocument(personne, { document, titre, nature, portrait }) {
-  const id = nouvelIdentifiant();
-  const apport = preparer(
-    'document',
-    {
-      personne,
-      fichier: `${id}.${document.extension}`,
-      titre: titre.valeur || nature.valeur,
-      nature: nature.valeur,
-      portrait: portrait.valeur,
-      vignette: document.vignette,
-    },
-    id,
+// --- Recadrer une photo déjà rangée
+
+/** Rien n'est jamais effacé : la photo recadrée s'ajoute, puis l'ancienne est retirée et pourra être rétablie. */
+async function recadrerDocument(ancien, contenu, extension) {
+  message('Ouverture de la photo…', 0);
+  let document;
+  try {
+    document = await ouvrirDocument(new File([contenu], ancien.titre));
+  } catch (erreur) {
+    console.error(erreur);
+    return message(`Cette photo ne peut pas être recadrée : ${erreur.message}.`, 7000);
+  }
+  cacherMessage();
+  const { personne, titre, nature, portrait } = ancien;
+  const deja = { extension, propre: true }; // allégée à son premier envoi : intacte, elle ne sera pas réécrite
+  const saisie = saisieDocument(
+    { ...document, ...deja },
+    { ouvert: true, portrait, depart: { titre, nature } },
   );
-  await ranger(apport, document.octets);
+  return ouvrirFormulaire({
+    titre: 'Recadrer la photo',
+    blocs: [saisie.bloc],
+    garder: () => true,
+    async enregistrer() {
+      await envoyer(personne, saisie);
+      await ranger(preparer('retrait', { cible: ancien.id }));
+      await actualiser({
+        arbre: false,
+        choisir: personne,
+        montrer: saisie.portrait.valeur ? '.portrait' : '.doc:last-child',
+      });
+      return 'Merci, la photo est à jour.';
+    },
+  });
 }
 
 // --- Montrer
@@ -337,7 +404,7 @@ async function rangerDocument(personne, { document, titre, nature, portrait }) {
 export async function voirDocument(document) {
   message('Ouverture du document…', 0);
   try {
-    const extension = extensionDe(document.fichier);
+    const extension = document.fichier.split('.').pop();
     const octets = await journal.rangement.lire(document.fichier);
     if (reconnaitreType(octets) !== extension) throw new Error('le contenu ne correspond pas à son type');
     cacherMessage();
@@ -363,6 +430,9 @@ function montrer(document, contenu, extension) {
       pdf ? 'Ouvrir le PDF' : 'Ouvrir en grand',
     ),
     element('a', { href: adresse, download: nomFichier, className: 'bouton' }, 'Enregistrer'),
+    peutEcrire() && !pdf
+      ? boutonIcone('recadrer', 'Recadrer', () => recadrerDocument(document, contenu, extension), 'bouton')
+      : null,
     peutEcrire() ? bouton('Retirer de la fiche', () => confirmerRetrait(document), 'discret') : null,
   );
   ouvrirDialogue(

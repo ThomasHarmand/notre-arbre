@@ -40,7 +40,7 @@ function placeDuTableau() {
   const place = placeSurLaCarte();
   const boutons = $('#raccourcis').getBoundingClientRect();
   const noms = $('#noms').getBoundingClientRect();
-  const enRangee = boutons.width > innerWidth * 0.45;
+  const enRangee = getComputedStyle($('#raccourcis')).flexDirection.startsWith('row');
   if (enRangee && !feuilleOuverte()) place.bas = Math.min(place.bas, boutons.top);
   // à côté d'une fiche ouverte sur tablette, les boutons ne comptent pas : il ne resterait qu'une bande étroite
   if (!enRangee && boutons.left - place.gauche > innerWidth * 0.45)

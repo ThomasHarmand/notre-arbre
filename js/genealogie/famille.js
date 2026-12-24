@@ -2,6 +2,7 @@
 import { analyserGedcom, anneeDe } from './gedcom.js';
 import { accorder, calculerParentes, de, nomPrecis } from './parente.js';
 import { controler, dresserChronologie } from './controles.js';
+import { garderSaFamille, neGarderQue } from './sous-arbre.js';
 
 // --- Réglages
 
@@ -37,8 +38,9 @@ export function nomSiecle(siecle) {
  * Construit toute la famille à partir du texte d'un GEDCOM.
  * « atlas » vient de creerAtlas (lieux.js) ; « racine » est l'identifiant ou le nom complet de la personne
  * au cœur de l'arbre. Sans racine, on prend celle qui a la plus longue ascendance connue.
+ * « sousArbre » ne garde que la famille de la racine (voir sous-arbre.js).
  */
-export function construireFamille(texte, atlas, { racine: racineVoulue } = {}) {
+export function construireFamille(texte, atlas, { racine: racineVoulue, sousArbre = false } = {}) {
   const { personnes, familles, sources, illisibles, logiciel, date } = analyserGedcom(texte);
   if (!personnes.size) {
     throw new Error('Ce fichier ne contient aucune personne : est-ce bien un export GEDCOM (.ged) ?');
@@ -52,12 +54,19 @@ export function construireFamille(texte, atlas, { racine: racineVoulue } = {}) {
   decrireVies(personnes);
 
   const racine = choisirRacine(personnes, allege?.racine ?? racineVoulue);
+  if (sousArbre) {
+    garderSaFamille(personnes, familles, racine);
+    relier(personnes, familles);
+  }
   const ancetres = numeroterAncetres(personnes, racine);
   const isoles = rattacherAuChene(personnes, racine, ancetres);
   calculerParentes(personnes, familles, racine);
   const lignees = partagerEnLignees(personnes, racine, ancetres);
   const evenements = dresserChronologie(personnes, familles);
-  const alertes = controler({ personnes, familles, racine, isoles, doublons });
+  const presents = doublons.filter(({ personne, autre }) =>
+    [personne, autre].every(p => personnes.has(p.id)),
+  );
+  const alertes = controler({ personnes, familles, racine, isoles, doublons: presents });
 
   return {
     P: personnes,
@@ -102,13 +111,7 @@ function alleger(personnes, familles, racineVoulue) {
   const total = personnes.size;
   const racine = trouverPersonne(personnes, racineVoulue) ?? plusJeuneAvecParents(personnes, familles);
   const gardees = plusProches(racine, listerVoisins(personnes, familles));
-  for (const id of personnes.keys()) {
-    if (!gardees.has(id)) personnes.delete(id);
-  }
-  for (const { id, mari, femme, enfants } of familles.values()) {
-    const vide = ![mari, femme, ...enfants].some(membre => personnes.has(membre));
-    if (vide) familles.delete(id);
-  }
+  neGarderQue(personnes, familles, gardees);
   return { total, gardees: personnes.size, racine: racine.id };
 }
 
@@ -523,8 +526,6 @@ function ouvrirBranches(personnes, racine) {
     const parent = personnes.get(racine[lien]);
     return parent ? ['pere', 'mere'].map(l => ({ enfant: parent, lien: l })) : [{ enfant: racine, lien }];
   });
-  if (!racine.pere && !racine.mere)
-    return [{ index: 0, ...presenterBranche(racine, personnes), precision: '' }];
   return places.map(({ enfant, lien }, index) => {
     const parente = `${lien === 'pere' ? 'père' : 'mère'} ${de({ nomComplet: enfant.usuel || enfant.nomComplet })}`;
     const tete = personnes.get(enfant[lien]);

@@ -1,0 +1,236 @@
+/* Ajouter une photo : la demander, la recadrer. */
+
+.prise-etat {
+  min-height: 1.4em;
+  color: var(--sable);
+  line-height: 1.4;
+}
+
+.prise-etat:empty {
+  display: none;
+}
+
+.prise-etat.mal {
+  color: var(--souci);
+}
+
+.prise-choix {
+  display: grid;
+  gap: 12px;
+}
+
+.prise-choix button {
+  justify-content: flex-start;
+  min-height: 58px;
+  padding-inline: 22px;
+  font-size: 1.0625rem;
+}
+
+.prise-choix svg,
+.recadrage .outils svg,
+.image-saisie > button svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* --- Le cadre à tirer */
+
+.recadrage {
+  padding: 12px 12px 0;
+}
+
+.recadrage .zone {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto;
+  touch-action: none; /* le doigt tire le cadre, il ne fait pas défiler la fenêtre */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.photo-entiere canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(46vh, 440px);
+  border-radius: 6px;
+}
+
+.recadrage .voile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* l'ombre du trou assombrit tout ce que l'on ne garde pas */
+.recadrage .trou {
+  position: absolute;
+  box-shadow: 0 0 0 9999px rgba(6, 4, 2, .68);
+}
+
+.recadrage .cadre {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid var(--or-clair);
+  cursor: move;
+  touch-action: none;
+  container-type: size;
+}
+
+/* ce que montrera le rond en tête de la fiche */
+.recadrage .rond-de-fiche {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 100cqmin;
+  height: 100cqmin;
+  border: 2px solid rgba(255, 255, 255, .85);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(0, 0, 0, .45); /* visible sur le clair comme sur le sombre */
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.prise {
+  position: absolute;
+  touch-action: none;
+}
+
+.prise[data-y="0"] {
+  top: 22px;
+  bottom: 22px;
+  width: 30px;
+  cursor: ew-resize;
+}
+
+.prise[data-x="0"] {
+  right: 22px;
+  left: 22px;
+  height: 30px;
+  cursor: ns-resize;
+}
+
+.prise[data-x="-1"] {
+  left: -15px;
+}
+
+.prise[data-x="1"] {
+  right: -15px;
+}
+
+.prise[data-y="-1"] {
+  top: -15px;
+}
+
+.prise[data-y="1"] {
+  bottom: -15px;
+}
+
+.prise.coin {
+  width: 46px;
+  height: 46px;
+  cursor: nwse-resize;
+}
+
+.prise.coin[data-x="1"][data-y="-1"],
+.prise.coin[data-x="-1"][data-y="1"] {
+  cursor: nesw-resize;
+}
+
+/* une équerre dorée dans chaque coin */
+.prise.coin::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 0 solid var(--or);
+}
+
+.prise.coin[data-x="-1"]::before {
+  border-left-width: 4px;
+}
+
+.prise.coin[data-x="1"]::before {
+  border-right-width: 4px;
+}
+
+.prise.coin[data-y="-1"]::before {
+  border-top-width: 4px;
+}
+
+.prise.coin[data-y="1"]::before {
+  border-bottom-width: 4px;
+}
+
+.recadrage .outils {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px 0 6px;
+}
+
+.recadrage .outils button {
+  padding-inline: 13px;
+}
+
+/* téléphone couché : les boutons passent à côté, la photo prend la hauteur */
+@media (max-height: 500px) {
+  .recadrage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+  }
+
+  .recadrage .zone {
+    margin: 0;
+  }
+
+  .recadrage .outils {
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .photo-entiere canvas {
+    max-height: 56vh;
+  }
+}
+
+@media (max-width: 359px) {
+  .recadrage .outils {
+    gap: 8px;
+    margin-inline: -14px;
+  }
+}
+
+/* --- Dans le formulaire d'envoi */
+
+.doc-saisie .image-saisie {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.image-saisie > canvas {
+  max-width: 100%;
+  max-height: 150px;
+  border: 1px solid var(--trait);
+  border-radius: 10px;
+}
+
+.doc-saisie:has(.image-saisie) {
+  display: block;
+}
+
+.doc-saisie .image-saisie.ouverte {
+  justify-items: stretch;
+  margin-bottom: 8px;
+}
+
+.doc-saisie > .discret {
+  justify-self: start;
+  margin: 2px 0 6px -8px;
+}

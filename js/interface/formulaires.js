@@ -61,6 +61,7 @@ const personne = id => app.famille.P.get(id);
  * @param options.brouillon clé sous laquelle retenir ce qui est tapé, si la fenêtre se ferme avant l'envoi
  * @param options.petite pour une simple question ; `renoncer` est alors le texte du bouton qui ne fait rien
  * @param options.surFermeture appelée quand le formulaire quitte l'écran
+ * @param options.garder rend vrai si toucher à côté de la fenêtre ne doit pas la fermer ; d'habitude, dès que l'on a écrit
  */
 export async function ouvrirFormulaire({
   titre,
@@ -73,6 +74,7 @@ export async function ouvrirFormulaire({
   petite = false,
   renoncer = '',
   surFermeture = null,
+  garder = null,
 }) {
   if (!(await signer(titre))) return;
   const etat = element('p', { className: 'etat-envoi', role: 'status' });
@@ -83,6 +85,26 @@ export async function ouvrirFormulaire({
     blocs,
     composerPied({ etat, valider, petite, renoncer }),
   );
+  const finir = () => {
+    if (brouillon) oublierBrouillon(brouillon);
+    if (formulaire.isConnected) fermerDialogue();
+  };
+  let touche = false; // on a commencé à écrire
+  formulaire.addEventListener('input', () => (touche = true));
+  formulaire.addEventListener('keydown', passerAuSuivant);
+  brancherEnvoi({ titre, formulaire, etat, valider, action, verifier, enregistrer, finir });
+  const recommencer = brouillon && suivreFormulaire(formulaire, brouillon);
+  const annonce = intro && element('p', {}, intro);
+  const rappel = recommencer && rappelBrouillon(recommencer);
+  ouvrirDialogue(titre, [annonce, rappel, formulaire], {
+    petite,
+    surFermeture,
+    garder: garder ?? (() => touche || valider.disabled),
+  });
+}
+
+/** Le bouton d'envoi : relire s'il y a un doute, enregistrer, puis toujours dire comment cela s'est terminé. */
+function brancherEnvoi({ titre, formulaire, etat, valider, action, verifier, enregistrer, finir }) {
   const dire = (texte, erreur = false) => {
     etat.textContent = texte;
     etat.classList.toggle('mal', erreur);
@@ -93,7 +115,6 @@ export async function ouvrirFormulaire({
     valider.textContent = question ? 'Oui, c’est bien cela' : action;
     dire(question, confirme);
   };
-  formulaire.addEventListener('keydown', passerAuSuivant);
   formulaire.addEventListener('input', () => faireConfirmer('')); // on corrige : le reproche s'efface
   formulaire.onsubmit = async evenement => {
     evenement.preventDefault();
@@ -105,20 +126,17 @@ export async function ouvrirFormulaire({
       const question = confirme ? '' : verifier();
       if (question) return faireConfirmer(question);
       const merci = await enregistrer(dire);
-      if (brouillon) oublierBrouillon(brouillon);
-      if (formulaire.isConnected) fermerDialogue();
+      finir();
       message(merci, 5000);
     } catch (erreur) {
       console.error(erreur);
+      if (erreur.range) finir();
       dire(erreur.message, true);
+      if (!formulaire.isConnected || erreur.range) message(`${titre} : ${erreur.message}`, 9000); // fenêtre déjà fermée
     } finally {
       valider.disabled = false;
     }
   };
-  const recommencer = brouillon && suivreFormulaire(formulaire, brouillon);
-  const annonce = intro && element('p', {}, intro);
-  const rappel = recommencer && rappelBrouillon(recommencer);
-  ouvrirDialogue(titre, [annonce, rappel, formulaire], { petite, surFermeture });
 }
 
 /** Ce qui se passe, qui signe, et les boutons. */
@@ -171,13 +189,27 @@ function passerAuSuivant(evenement) {
 export async function actualiser(options = {}) {
   const { arbre = true, choisir = filtre.selection, voler = false, montrer = '' } = options;
   const chemin = choisir === filtre.selection ? filtre.chemin : 'racine';
-  recomposer();
-  if (arbre) await replanterSurPlace(journal.gedcom);
-  const viser = voler || (arbre && app.univers === app.carte); // sur la carte, un lieu a pu s'ajouter
-  if (choisir && personne(choisir)) selectionner(choisir, { voler: viser, chemin });
-  else cacherFiche();
-  if (montrer) montrerDansFiche(montrer);
-  remplirAtelier();
+  try {
+    recomposer();
+    if (arbre) await replanterSurPlace(journal.gedcom);
+    const viser = voler || (arbre && app.univers === app.carte); // sur la carte, un lieu a pu s'ajouter
+    if (choisir && personne(choisir)) await selectionner(choisir, { voler: viser, chemin });
+    else cacherFiche();
+    if (montrer) montrerDansFiche(montrer);
+    remplirAtelier();
+  } catch (erreur) {
+    console.error(erreur);
+    throw new AffichageEnRetard();
+  }
+}
+
+/** L'ajout est parti, seul le dessin a échoué : surtout ne pas inviter à l'envoyer une deuxième fois. */
+class AffichageEnRetard extends Error {
+  range = true;
+
+  constructor() {
+    super('C’est bien enregistré, mais l’affichage n’a pas suivi. Rechargez la page pour le voir.');
+  }
 }
 
 // --- Fiche

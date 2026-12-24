@@ -1,7 +1,7 @@
 // Les notes et souvenirs d'une personne, présentés comme une conversation : on lit, on écrit en bas, on envoie.
 import { app } from '../app.js';
 import { journal, peutEcrire, auteurDe, monProfil, preparer, ranger } from '../partage/journal.js';
-import { element, bouton, icone, dateProche, ouvrirDialogue } from './page.js';
+import { element, bouton, icone, dateProche, message, ouvrirDialogue } from './page.js';
 import { lireBrouillon, garderBrouillon, oublierBrouillon } from './brouillons.js';
 import { actualiser, confirmerRetrait } from './formulaires.js';
 import { demanderProfil, pastille } from './profils.js';
@@ -183,7 +183,11 @@ class ZoneEcriture {
       await this.noterEnvoi();
     } catch (erreur) {
       console.error(erreur);
-      this.dire(`Pas encore envoyée : ${erreur.message} Touchez « Envoyer » pour réessayer.`, true);
+      const suite = erreur.range
+        ? erreur.message
+        : `Pas encore envoyée : ${erreur.message} Touchez « Envoyer » pour réessayer.`;
+      this.dire(suite, true);
+      if (!this.champ.isConnected) message(suite, 9000); // la fenêtre a été fermée entre-temps
     }
     this.bouton.disabled = false;
   }

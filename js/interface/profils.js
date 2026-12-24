@@ -4,7 +4,7 @@
 import { app } from '../app.js';
 import { journal, monProfil, choisirProfil, preparer, ranger, recomposer } from '../partage/journal.js';
 import { cle } from '../genealogie/lieux.js';
-import { element, bouton, ouvrirDialogue, fermerDialogue, pluriel } from './page.js';
+import { element, bouton, ouvrirDialogue, fermerDialogue, message, pluriel } from './page.js';
 import { champ } from './champs.js';
 
 const COULEURS = ['#8a5a2b', '#3f6b52', '#4a5f8a', '#8a4a5f', '#6b5a8a', '#2f6f78', '#7a6a2a', '#94503a'];
@@ -110,6 +110,8 @@ function formulaireProfil(ancien, finir) {
       return;
     }
     valider.disabled = true;
+    etat.classList.remove('mal');
+    etat.textContent = 'Enregistrement…';
     try {
       const deja = !ancien && [...journal.profils.values()].find(p => cle(p.nom) === cle(nom.valeur));
       finir(deja ? deja.id : await enregistrerProfil(nom.valeur, ancien));
@@ -118,6 +120,7 @@ function formulaireProfil(ancien, finir) {
       etat.textContent = `${erreur.message} Vous pouvez réessayer.`;
       etat.classList.add('mal');
       valider.disabled = false;
+      if (!formulaire.isConnected) message(etat.textContent, 9000);
     }
   };
   return formulaire;

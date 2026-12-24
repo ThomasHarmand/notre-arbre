@@ -134,7 +134,7 @@ function gestesDeLEtape(p, situe, aUnActe) {
   if (situe && app.univers !== app.carte)
     gestes.push(boutonIcone('carte', 'Voir sur la carte', () => allerA(app.carte)));
   if (aUnActe && peutEcrire())
-    gestes.push(boutonIcone('image', 'Ajouter l’image de l’acte', () => choisirPhoto(p.id)));
+    gestes.push(boutonIcone('image', 'Ajouter l’image de l’acte', () => choisirPhoto(p.id, { acte: true })));
   return gestes;
 }
 

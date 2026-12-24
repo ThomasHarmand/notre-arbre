@@ -5,7 +5,7 @@ import { creerAtlas } from './genealogie/lieux.js';
 import { construireFamille } from './genealogie/famille.js';
 import { Scene3D } from './scene/scene.js';
 import { Chene } from './scene/chene.js';
-import { source, lireTexte, RangementLocal } from './partage/depots.js';
+import { attente, source, lireTexte, RangementLocal } from './partage/depots.js';
 import { siteChiffre, entrer, lireBase, porteAffichee } from './partage/porte.js';
 import { uneCleEstRetenue } from './partage/coffre.js';
 import { journal, relever, recomposer } from './partage/journal.js';
@@ -24,6 +24,7 @@ import {
 import { animerLecture, arreterLecture, lectureEnCours } from './interface/lecture.js';
 import { actualiser } from './interface/formulaires.js';
 import { brancherCommandes } from './interface/commandes.js';
+import { documentsEnAttente, reprendreApresCoupure } from './interface/documents.js';
 
 const POLICES = [
   '500 18px "Source Serif 4"',
@@ -69,6 +70,7 @@ async function demarrer() {
     entrerEnScene();
     if (souci) message(souci, 9000);
     guetterLesAutres();
+    reprendreApresCoupure(selectionner);
   } catch (erreur) {
     console.error(erreur);
     const sans3D = erreur.message.includes('WebGL');
@@ -168,7 +170,12 @@ function guetterLesAutres() {
     clearTimeout(minuterie);
     minuterie = setTimeout(regarder, DELAI_SUITE);
   };
-  async function regarder() {
+  const regarder = () =>
+    relire().catch(erreur => {
+      console.error(erreur);
+      message('Les derniers ajouts de la famille n’ont pas pu être affichés. Rechargez la page.', 7000);
+    });
+  async function relire() {
     if (occupe()) return regarderBientot();
     derniere = Date.now();
     const { nouveaux, souci } = await relever();
@@ -204,6 +211,7 @@ async function rienAPerdre() {
   const enOuverture = document.body.classList.contains('charge');
   if (enOuverture) return $('#mot').value ? 'plus tard' : 'oui';
   if (lectureEnCours()) return 'plus tard'; // l'arbre pousse, ou un récit se joue
+  if ($('#dialogue').open || documentsEnAttente()) return 'plus tard'; // une photo se prend, ou attend son envoi
   return !occupe() && (await uneCleEstRetenue()) ? 'oui' : 'non';
 }
 
@@ -224,6 +232,18 @@ window.arbre = {
   changerAnnee,
   arreterLecture,
 };
+
+/** Le dernier filet : une panne que rien n'a prévue se dit toujours, au lieu de laisser croire que tout va bien. */
+function direLaPanne(erreur) {
+  if (document.body.classList.contains('charge') || erreur?.name === 'AbortError') return;
+  message('Quelque chose n’a pas marché. Réessayez ; si cela continue, rechargez la page.', 8000);
+}
+
+addEventListener('unhandledrejection', ({ reason }) => direLaPanne(reason));
+addEventListener('error', ({ error, filename }) => {
+  if (error && filename?.startsWith(location.origin)) direLaPanne(error);
+});
+attente.dire = texte => message(texte, 6000);
 
 guetterLaVersion(rienAPerdre, proposerLaNouvelle);
 demarrer();

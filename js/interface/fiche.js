@@ -58,6 +58,7 @@ export function montrerFiche(p) {
   corps.replaceChildren(
     identite(p),
     ...resume(p),
+    changerDeBase(p),
     gestes(p),
     ...sectionFrise(p),
     ...famille(p),
@@ -73,7 +74,8 @@ export function montrerFiche(p) {
       origine(p),
     ),
   );
-  corps.querySelector('.en-bref, .gestes').dataset.finApercu = ''; // ce qui se voit d'abord sur téléphone
+  const premiers = ['.changer-de-base', '.en-bref', '.gestes'].map(quoi => corps.querySelector(quoi));
+  premiers.find(Boolean).dataset.finApercu = ''; // ce qui se voit d'abord sur téléphone s'arrête là
   fiche.dataset.id = p.id;
   ouvrirFeuille(fiche, { hauteurs: ['apercu', 'moitie', 'plein'], surFermeture: deselectionner });
   corps.scrollTop = defilement;
@@ -260,6 +262,18 @@ function gestes(p) {
     boutons.push(boutonIcone('carte', 'Sur la carte', () => allerA(carte)));
   if (univers !== app.tableau) boutons.push(boutonIcone('arbre', 'Dans l’arbre', () => allerA(app.tableau)));
   return element('div', { className: 'gestes' }, boutons);
+}
+
+/** Mettre cette personne à la base de l'arbre, ou revenir à celle de départ. */
+function changerDeBase(p) {
+  const { famille: entiere, depart } = app;
+  const premiere = journal.autreFichier ? null : entiere.P.get(depart);
+  const ailleurs = premiere && premiere !== entiere.racine;
+  if (p === entiere.racine && !ailleurs) return '';
+  const retour = ailleurs && (p === entiere.racine || p === premiere);
+  const prenom = retour && entiere.de({ nomComplet: premiere.usuel || premiere.nomComplet });
+  const texte = retour ? `Revenir à l’arbre ${prenom}` : 'Mettre à la base de l’arbre';
+  return boutonIcone('base', texte, () => recentrerSur(retour ? depart : p.id), 'changer-de-base');
 }
 
 /** Sa vie en une phrase, et ce qu'il faut savoir pour bien la lire. */
@@ -470,17 +484,13 @@ function lignage(chemin, communs) {
 // --- Explorer autour de cette personne
 
 function explorer(p) {
-  const { racine, P } = app.famille;
-  const tous = [...P.values()];
-  const depart = journal.autreFichier ? null : P.get(app.corrections.racine);
-  const homonymes = tous.filter(q => q.nom && q.nom === p.nom).length;
+  const { P } = app.dessinee; // on n'éclaire que ceux qui sont dessinés
+  const { pere, mere, enfants } = P.get(p.id) ?? p;
+  const homonymes = [...P.values()].filter(q => q.nom && q.nom === p.nom).length;
   const boutons = [];
-  if (p.pere || p.mere) boutons.push(boutonChemin(p, 'ascendance', 'Ses ancêtres'));
-  if (p.enfants.length) boutons.push(boutonChemin(p, 'descendance', 'Ses descendants'));
+  if (pere || mere) boutons.push(boutonChemin(p, 'ascendance', 'Ses ancêtres'));
+  if (enfants.length) boutons.push(boutonChemin(p, 'descendance', 'Ses descendants'));
   if (homonymes > 2) boutons.push(bouton(`Les ${homonymes} ${p.nom}`, () => montrerNom(p.nom), 'bouton'));
-  if (p !== racine) boutons.push(bouton('Placer au cœur de l’arbre', () => recentrerSur(p.id), 'bouton'));
-  else if (depart && depart !== racine)
-    boutons.push(bouton(`Revenir à ${depart.nomComplet}`, () => recentrerSur(depart.id), 'bouton'));
   return boutons.length ? volet('Explorer l’arbre', element('div', { className: 'actions' }, boutons)) : null;
 }
 
