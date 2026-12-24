@@ -21,10 +21,7 @@ const MILIEU = TAILLE_GRAVURE / 2;
 const PIXELS = MILIEU / PLATEAU; // pixels par unité de table
 const POINTS_TRANCHE = 360; // points du bord vertical du relief
 
-const HEURE_AUBE = 0.12; // la carte s'ouvre au lever du jour
-const HEURE_REPOS = 2.56; // fin d'après-midi : longues ombres vers l'est
-const BALANCEMENT = 0.14; // lente oscillation autour de cette heure
-const PART_DU_JOUR = 0.8; // part du siècle où il fait jour ; le reste est la nuit
+const HEURE = 2.56; // de 0, lever à l'est, à π, coucher à l'ouest : fin d'après-midi, longues ombres vers l'est
 
 // Le ciel est celui du chêne, par un soir d'été : [teinte, force]. On le regarde de haut, d'où sa force.
 const CIEL = {
@@ -34,7 +31,6 @@ const CIEL = {
   uHalo: [0xffa550, 4],
   uBrume: [0xa8a498, 0.62],
 };
-const CLARTE_DE_NUIT = 0.25; // part de cette force qui reste la nuit
 const CHALEUR = 9; // lueur de la table sur la brume qui l'entoure
 
 // D'où l'on regarde la table. Un téléphone tenu droit la voit de plus haut : elle remplit mieux son écran.
@@ -427,44 +423,19 @@ export class Table {
 
 // --- Le soleil
 
-/** Donne l'heure à la carte : fin d'après-midi au repos ; quand la frise défile, un siècle vaut un jour. */
-export class Soleil {
-  /** communs : valeurs partagées par le relief ; ciel : celles du fond. */
-  constructor(communs, ciel) {
-    this.communs = communs;
-    this.ciel = ciel;
-    this.heure = HEURE_AUBE; // en radians : 0 = lever à l'est, π = coucher à l'ouest
-  }
-
-  /** Avance vers l'heure voulue. siecle : part du siècle écoulée, ou null. Rend vrai s'il en est loin. */
-  maj(dt, siecle) {
-    const { uTemps, uSoleil, uCiel } = this.communs;
-    const repos = HEURE_REPOS + BALANCEMENT * Math.sin(uTemps.value * 0.06);
-    const ecart = (siecle === null ? repos : heureDuSiecle(siecle)) - this.heure;
-    const reste = ecart - TAU * Math.round(ecart / TAU); // par le chemin le plus court
-    this.heure += reste * (1 - Math.exp(-dt * 1.1));
-    const est = Math.cos(this.heure);
-    const haut = Math.sin(this.heure) * 0.95;
-    const jour = doux((haut + 0.02) / 0.21);
-    uSoleil.value.set(est, haut, -0.35).normalize();
-    uCiel.value.set(Math.atan2(haut, Math.abs(est)), jour, 7 - 4.6 * jour, 0);
-    this.colorerCiel(est, jour);
-    return Math.abs(reste) > 0.02;
-  }
-
-  /** À l'horizon, l'astre reste bas et glisse d'est en ouest ; la nuit, tout s'assombrit. */
-  colorerCiel(est, jour) {
-    this.ciel.uSoleil.value.set(est * 0.45, 0.02, -0.75).normalize();
-    const clarte = lerp(CLARTE_DE_NUIT, 1, jour);
-    for (const [nom, [teinte, force]] of Object.entries(CIEL)) {
-      this.ciel[nom].value.set(teinte).multiplyScalar(force * clarte);
-    }
-  }
-}
-
-function heureDuSiecle(siecle) {
-  if (siecle < PART_DU_JOUR) return (Math.PI * siecle) / PART_DU_JOUR;
-  return Math.PI * (1 + (siecle - PART_DU_JOUR) / (1 - PART_DU_JOUR));
+/**
+ * Pose le soleil et le ciel, une fois pour toutes : la carte garde ses couleurs quelle que soit l'année.
+ * communs : valeurs partagées par le relief ; ciel : celles du fond.
+ */
+export function poserSoleil({ uSoleil, uCiel }, ciel) {
+  const est = Math.cos(HEURE);
+  const haut = Math.sin(HEURE) * 0.95;
+  const jour = doux((haut + 0.02) / 0.21);
+  uSoleil.value.set(est, haut, -0.35).normalize();
+  uCiel.value.set(Math.atan2(haut, Math.abs(est)), jour, 7 - 4.6 * jour, 0);
+  ciel.uSoleil.value.set(est * 0.45, 0.02, -0.75).normalize();
+  for (const [nom, [teinte, force]] of Object.entries(CIEL))
+    ciel[nom].value.set(teinte).multiplyScalar(force);
 }
 
 // --- Vues

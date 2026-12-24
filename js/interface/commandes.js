@@ -12,7 +12,6 @@ import {
   appliquer,
   basculerPlat,
   carteEntiere,
-  changerAnnee,
   choisirZone,
   decrireAllegement,
   entrerEnScene,
@@ -34,6 +33,8 @@ import {
   demarrerHistoire,
   demarrerPousse,
   lectureEnCours,
+  tenirFrise,
+  tirerFrise,
 } from './lecture.js';
 import { basculerAtelier, commencerBranche, fermerAtelier } from './atelier.js';
 import { proposerLignees } from './legendes.js';
@@ -166,10 +167,11 @@ function revenirVueEnsemble() {
 // --- La frise des années, sur la carte
 
 function brancherFrise() {
-  $('#temps').oninput = e => {
-    arreterLecture();
-    changerAnnee(+e.target.value);
-  };
+  const frise = $('#temps');
+  frise.oninput = () => tirerFrise(+frise.value);
+  frise.onpointerdown = () => tenirFrise(true);
+  for (const fin of ['pointerup', 'pointercancel', 'change', 'blur'])
+    frise.addEventListener(fin, () => tenirFrise(false));
   $('#lire-temps').onclick = basculerHistoire;
   $('#vitesse').onclick = changerVitesse;
 }
@@ -177,8 +179,9 @@ function brancherFrise() {
 function basculerHistoire() {
   if (lectureEnCours() === 'histoire') return arreterLecture({ garderRecit: true });
   toutDeselectionner();
-  if (app.carte.zone === carteEntiere()) choisirZone(carteEntiere());
-  demarrerHistoire();
+  demarrerHistoire()
+    .then(refleterUnivers)
+    .catch(erreur => console.warn(erreur.message));
 }
 
 // --- Le panneau « Affichage »

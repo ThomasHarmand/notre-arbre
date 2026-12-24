@@ -323,6 +323,9 @@ export function placeSurLaCarte() {
   const frise = $('#chronologie').getBoundingClientRect();
   const regions = $('#berceaux').getBoundingClientRect();
   if (frise.height) place.bas = Math.min(place.bas, frise.top);
+  // l'histoire pose sa légende et ses phrases au-dessus de la frise
+  for (const n of [$('#familles'), $('#recit')])
+    if (!n.hidden) place.bas = Math.min(place.bas, n.getBoundingClientRect().top);
   if (!regions.height) return place;
   if (regions.right <= frise.left)
     place.gauche = regions.right; // ordinateur : en colonne, à côté de la frise

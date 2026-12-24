@@ -3,20 +3,21 @@
 import * as THREE from 'three';
 import { cle } from '../genealogie/lieux.js';
 import { Etats, alea } from './scene.js';
-import { couleurLignee, maillageLibre, poserAttribut, poserAttributParExemplaire } from './chene-commun.js';
+import { maillageLibre, poserAttribut, poserAttributParExemplaire } from './chene-commun.js';
 import { CERCLE, DEVANT, SUR_TABLE } from './carte-table.js';
 
 // --- Réglages
 export const ANNEAU = 7.35; // rayon où se posent les lieux trop lointains pour la carte
 const COTE_FOYERS = 512; // côté de l'image des lueurs, en pixels
-// Arcs : finesse, épaisseur en pixels de la page, distance entre deux étincelles sur la table
-const ARC = { etapes: 40, epaisseur: 0.8, entreEtincelles: 7 };
-const DOREE = new THREE.Color(0xffc36a); // teinte mêlée à la couleur de lignée des arcs
-const SANS_LIGNEE = 0xd8cdb8; // ivoire des arcs de la belle-famille et des personnes sans lien connu
+// Arcs : finesse ; en pixels de la page, épaisseur du trait, surplus quand il est tout frais, lisière sombre qui
+// le détache du relief, longueur de la flèche ; distance entre deux étincelles sur la table
+const ARC = { etapes: 40, epaisseur: 1.8, frais: 1.6, lisiere: 1.1, fleche: 9, entreEtincelles: 7 };
+const PLACE_FLECHE = 0.56; // un peu après le milieu du trajet
 
 // --- Programmes de la carte graphique
 // Chaque lieu et chaque arc a une case dans une texture d'états (classe Etats de scene.js) :
-// x = présence, y = éclat (1 = normal, plus = mis en valeur), z = survol, w = battement qui s'éteint.
+// x = présence, y = éclat (1 = normal, plus = mis en valeur), puis, pour un lieu, z = survol, w = battement qui
+// s'éteint ; pour un arc, z = place du voyageur (0 = personne en route), w = fraîcheur du trajet.
 const LIRE_LIEU = `
   ${SUR_TABLE}
   uniform float uLointains; // visibilite des lieux poses sur l'anneau
@@ -93,7 +94,8 @@ const BRAISE_COULEUR = `
   }
 `;
 
-// Un arc est un ruban d'épaisseur constante à l'écran. position.x : avancement, position.y : -1 ou 1.
+// Un arc est un ruban d'épaisseur constante à l'écran, avec une flèche vers l'arrivée.
+// position.x : avancement, position.y : -1 ou 1, position.z : 0 pour le ruban, 1 et 2 pour la flèche.
 const ARC_SOMMETS = `
   ${LIRE_LIEU}
   ${DEVANT}
@@ -103,6 +105,7 @@ const ARC_SOMMETS = `
   attribute vec3 aCouleur;
   uniform sampler2D uArcs;
   uniform vec3 uEcran;
+  varying float vDemi; // demi-epaisseur du trait, en pixels ; 0 pour la fleche
   varying float vNumero;
   varying float vTrajet;
   varying float vCourse; // comme vTrajet, mais compte plusieurs etincelles sur un arc tres long
@@ -141,6 +144,18 @@ const ARC_SOMMETS = `
     bool lointain = aDepart.w + aArrivee.w > .5;
     vec2 part = lointain ? vec2(0., 1.) : surLeDisque(a.xz, b.xz);
     float t = mix(part.x, part.y, position.x);
+    float fleche = ${ARC.fleche.toFixed(1)} * uEcran.z * (1. + .35 * vEtat.w);
+    if (position.z > .5) {
+      // la fleche garde sa taille a l'ecran ; sur un trait trop court, elle s'efface
+      vec4 debut = projectionMatrix * viewMatrix * vec4(surLArc(a, b, t), 1.);
+      vec4 suite = projectionMatrix * viewMatrix * vec4(surLArc(a, b, t + .02), 1.);
+      float pixels = length((suite.xy / suite.w - debut.xy / debut.w) * uEcran.xy * .5) / .02;
+      if (fleche > .3 * pixels || debut.w < .1) {
+        gl_Position = vec4(2., 2., 2., 1.);
+        return;
+      }
+      if (position.z > 1.5) t += fleche / pixels;
+    }
     vTrajet = t;
     vCourse = t * max(1., length(b.xz - a.xz) / ${ARC.entreEtincelles.toFixed(1)});
     vec3 p = surLArc(a, b, t);
@@ -155,17 +170,24 @@ const ARC_SOMMETS = `
     }
     vec2 sens = (plusLoin.xy / plusLoin.w - ici.xy / ici.w) * uEcran.xy;
     sens /= max(length(sens), 1e-4);
-    float demi = max((${ARC.epaisseur.toFixed(1)} + aArc.z) * uEcran.z, 1.) * .5 + .75;
-    vTravers = position.y * demi;
+    float trait = ${ARC.epaisseur.toFixed(1)} + aArc.z + ${ARC.frais.toFixed(1)} * vEtat.w;
+    vDemi = max(trait * (.55 + .45 * min(vEtat.y, 1.6)) * uEcran.z, 1.) * .5;
+    vTravers = position.y * (vDemi + ${ARC.lisiere.toFixed(1)} * uEcran.z);
+    if (position.z > .5) {
+      vTravers = position.y * fleche * .46;
+      vDemi = 0.;
+    }
     ici.xy += vec2(-sens.y, sens.x) * vTravers * 2. / uEcran.xy * ici.w;
-    ici.z = devant(ici, .15);
+    ici.z = devant(ici, .15 + .01 * step(.5, position.z));
     gl_Position = ici;
   }
 `;
 
 const ARC_COULEUR = `
   uniform float uTemps;
+  uniform vec3 uEcran;
   const float CERCLE = ${CERCLE.toFixed(3)};
+  varying float vDemi;
   varying float vNumero;
   varying float vTrajet;
   varying float vCourse; // comme vTrajet, mais compte plusieurs etincelles sur un arc tres long
@@ -179,14 +201,19 @@ const ARC_COULEUR = `
     // une etincelle parcourt chaque arc, decalee d'un arc a l'autre
     float phase = fract(vCourse - uTemps * .13 + fract(vNumero * .618));
     float etincelle = smoothstep(.84, 1., phase) * smoothstep(0., .04, 1. - phase);
+    // le voyageur : une tete claire, et sa trainee derriere elle
+    float retard = vEtat.z - vTrajet;
+    float tete = vEtat.z > 0. ? smoothstep(-.015, 0., retard) * (1. - smoothstep(0., .07, retard)) : 0.;
+    float bord = vDemi - abs(vTravers);
+    float coeur = vDemi > 0. ? clamp(bord + .5, 0., 1.) : 1.;
+    float lisiere = vDemi > 0. ? clamp(1. + bord / (${ARC.lisiere.toFixed(1)} * uEcran.z), 0., 1.) : 0.;
     float eclat = vEtat.y;
     float enValeur = max(0., eclat - 1.);
-    float tete = vEtat.x < .99 ? 1. - smoothstep(0., .08, vEtat.x - vTrajet) : 0.;
-    float lumiere = .15 * eclat * eclat + .75 * enValeur;
-    lumiere += etincelle * (.55 * min(eclat, 1.) + 1.3 * enValeur) + tete * 1.8;
-    lumiere *= clamp(1.25 - abs(vTravers), 0., 1.) * vVisible;
-    lumiere *= 1. - smoothstep(CERCLE * .62, CERCLE * .97, length(vTable)); // il s'efface avant le bord
-    gl_FragColor = vec4(vCouleur * lumiere, 1.);
+    vec3 couleur = vCouleur * (.9 + .18 * vEtat.w + .2 * enValeur);
+    couleur = mix(couleur, vec3(1.7, 1.6, 1.4), max(tete, etincelle * .4 * min(eclat, 1.)));
+    float opacite = max(coeur, .55 * lisiere) * clamp(.7 * eclat + .3 * vEtat.w, 0., 1.) * vVisible;
+    opacite *= 1. - smoothstep(CERCLE * .80, CERCLE * .98, length(vTable)); // il s'efface avant le bord
+    gl_FragColor = vec4(couleur * coeur, opacite);
   }
 `;
 
@@ -328,31 +355,19 @@ function decrireLieu(lieu, index) {
 }
 
 /**
- * Migrations : d'un lieu au suivant dans une vie, et de la naissance d'un parent à celle de l'enfant.
- * Les trajets entre deux mêmes lieux partagent un arc. lieuDe : événement → lieu.
+ * Un arc par couple de lieux et par famille : deux familles qui font la même route ont chacune leur trait.
+ * trajets : voir listerTrajets ; lieuDe : événement → lieu ; familleDe : nom → famille qui a sa couleur, ou ''.
  */
-export function relierLieux(parPersonne, lieuDe, personnes) {
+export function relierLieux(trajets, lieuDe, familleDe) {
   const arcs = new Map();
-  const relier = (avant, apres, qui, sorte) => {
-    const depart = lieuDe.get(avant);
-    const arrivee = lieuDe.get(apres);
-    if (depart === arrivee) return;
-    const cleArc = `${depart.index}>${arrivee.index}`;
-    if (!arcs.has(cleArc)) arcs.set(cleArc, { depart, arrivee, trajets: [] });
-    arcs.get(cleArc).trajets.push({ annee: apres.annee, qui, sorte });
-  };
-  const naissanceDe = id => parPersonne.get(id)?.find(x => x.type === 'naissance' && lieuDe.has(x));
-
-  for (const [id, evenements] of parPersonne) {
-    const etapes = evenements.filter(x => lieuDe.has(x));
-    for (let i = 1; i < etapes.length; i++) relier(etapes[i - 1], etapes[i], id, 'vie');
-    const naissance = naissanceDe(id);
-    if (!naissance) continue;
-    const { pere, mere } = personnes.get(id);
-    for (const parent of [pere, mere]) {
-      const origine = naissanceDe(parent);
-      if (origine) relier(origine, naissance, id, 'filiation');
-    }
+  for (const trajet of trajets) {
+    const depart = lieuDe.get(trajet.avant);
+    const arrivee = lieuDe.get(trajet.apres);
+    if (!depart || !arrivee || depart === arrivee) continue;
+    const famille = familleDe(trajet.nom);
+    const cleArc = `${depart.cle}>${arrivee.cle}>${famille}`;
+    if (!arcs.has(cleArc)) arcs.set(cleArc, { cle: cleArc, depart, arrivee, famille, trajets: [] });
+    arcs.get(cleArc).trajets.push(trajet);
   }
   return [...arcs.values()];
 }
@@ -378,6 +393,7 @@ export function remplacerEtats(anciens, numeros, vitesses) {
 export function etiqueterLieu(lieu, { id, pos, survole, choisi, raconte, naissance }) {
   let priorite = lieu.evenements.length;
   if (survole) priorite += 100;
+  if (lieu.frais) priorite += 60; // l'histoire vient d'y passer
   if (choisi) priorite += 50;
   if (lieu.nid) priorite += 45;
   if (lieu.loin) priorite += 3;
@@ -394,7 +410,7 @@ export function etiqueterLieu(lieu, { id, pos, survole, choisi, raconte, naissan
     priorite,
     dy: 9,
     force: survole,
-    tenace: lieu.nid || choisi,
+    tenace: lieu.nid || lieu.loin || lieu.frais || choisi,
   };
 }
 
@@ -513,11 +529,12 @@ export class Lueurs {
   }
 }
 
-/** Tous les arcs de migration en un seul objet. */
+/** Tous les arcs de migration en un seul objet. Un trait opaque garde sa couleur, même sur un relief clair. */
 export function creerArcs(uniformes) {
   const materiau = materiauLumineux({
     uniforms: uniformes,
     side: THREE.DoubleSide,
+    blending: THREE.NormalBlending,
     vertexShader: ARC_SOMMETS,
     fragmentShader: ARC_COULEUR,
   });
@@ -526,19 +543,19 @@ export function creerArcs(uniformes) {
   return arcs;
 }
 
-export function formeDesArcs(arcs, { europe, altitudeDe }, personnes) {
+/** couleurDe : famille d'un arc → sa couleur. */
+export function formeDesArcs(arcs, { europe, altitudeDe, couleurDe }) {
   const departs = [];
   const arrivees = [];
   const infos = [];
   const couleurs = [];
-  arcs.forEach(({ depart, arrivee, trajets }, numero) => {
-    const { lignee } = personnes.get(trajets[0].qui);
-    const hasard = alea(depart.cle + arrivee.cle);
+  arcs.forEach(({ cle: cleArc, depart, arrivee, famille, trajets }, numero) => {
+    const hasard = alea(cleArc);
     departs.push(...placeDe(depart, europe, altitudeDe));
     arrivees.push(...placeDe(arrivee, europe, altitudeDe));
-    infos.push(numero, 0.16 * (hasard() - 0.3), 0.22 * Math.min(4, trajets.length));
-    const teinte = new THREE.Color(lignee == null ? SANS_LIGNEE : couleurLignee(lignee));
-    couleurs.push(...teinte.lerp(DOREE, 0.35).toArray());
+    const enRetrait = famille ? 0 : -0.7; // les familles sans couleur à elles passent au second plan
+    infos.push(numero, 0.26 * (hasard() - 0.35), 0.2 * Math.min(4, trajets.length) + enRetrait);
+    couleurs.push(...new THREE.Color(couleurDe(famille)).toArray());
   });
   const geometrie = rubanEnArche();
   poserAttributParExemplaire(geometrie, 'aDepart', departs, 4);
@@ -549,7 +566,7 @@ export function formeDesArcs(arcs, { europe, altitudeDe }, personnes) {
   return geometrie;
 }
 
-/** Bande de deux points par étape, que chaque arc étire entre ses deux lieux. */
+/** Bande de deux points par étape, que chaque arc étire entre ses deux lieux, puis les trois points de la flèche. */
 function rubanEnArche() {
   const positions = [];
   const index = [];
@@ -557,6 +574,9 @@ function rubanEnArche() {
     positions.push(i / ARC.etapes, -1, 0, i / ARC.etapes, 1, 0);
     if (i > 0) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
   }
+  const pointe = positions.length / 3;
+  positions.push(PLACE_FLECHE, -1, 1, PLACE_FLECHE, 1, 1, PLACE_FLECHE, 0, 2);
+  index.push(pointe, pointe + 1, pointe + 2);
   const geometrie = new THREE.InstancedBufferGeometry();
   poserAttribut(geometrie, 'position', positions, 3);
   geometrie.setIndex(index);

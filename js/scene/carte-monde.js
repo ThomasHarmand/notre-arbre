@@ -71,6 +71,7 @@ export class Monde {
     this.ferme = false;
     this.derniereVue = { distance: 0, x: 0, z: 0 };
     this.utiles = []; // identifiants des niveaux dont la vue a besoin
+    this.enChemin = false; // vrai pendant que l'histoire avance : rien de neuf ne se charge
     this.poserReliefs();
   }
 
@@ -350,7 +351,7 @@ export class Monde {
 
   /** Pendant une promenade libre, prépare les régions affichées et le berceau vers lequel on s'approche. */
   chargerAlentour() {
-    if (this.plongee) return;
+    if (this.plongee || this.enChemin) return;
     const berceau = this.berceauVise(this.regard());
     const cache = decouvert([this.berceau]) === 0; // le berceau couvre tout le disque
     const niveaux = cache ? [] : this.etapesVers({ ...this.fenetre, niveau: this.europe });

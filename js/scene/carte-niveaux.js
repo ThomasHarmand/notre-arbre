@@ -9,6 +9,7 @@ import { maillageLibre } from './chene-commun.js';
 const { lerp } = THREE.MathUtils;
 
 // --- Réglages
+const AIR = 1.7; // place laissée autour des lieux que l'on vient voir
 // m, demi-largeur affichée en dessous de laquelle le relief d'une carte serait flou
 export const NET_JUSQU_A = { ensemble: 150000, contree: 120000, region: 50000, berceau: 5000 };
 // Selon la demi-largeur affichée, en m : les cartes d'un étage se téléchargent, paraissent, puis cachent les
@@ -306,6 +307,29 @@ export class Niveaux {
       semerPoints(cadre).every(point => regions.some(region => eloignement(region, point) < region.demi));
     return { niveau, ...contenir(cadre, couvert ? this.europe : niveau) };
   }
+
+  /** Cadre d'un niveau ou d'un berceau. Un berceau encore sans carte se regarde dans sa région. */
+  cadreDe(id, berceaux) {
+    const berceau = berceaux.find(zone => zone.id === id);
+    const niveau = this.liste.find(candidat => candidat.id === id) ?? (berceau ? null : this.europe);
+    if (niveau) return { ...entier(niveau), zone: niveau.id };
+    const { cx: x, cy: y, demi } = berceau;
+    const [autour] = this.contenant([{ x, y }]);
+    return { ...this.cadreAutour(autour, { x, y, demi }), zone: id };
+  }
+
+  /** Cadre qui montre tous ces lieux au plus près. */
+  cadrePour(lieux) {
+    const boite = new THREE.Box2().setFromPoints(lieux.map(({ x, y }) => new THREE.Vector2(x, y)));
+    const { x, y } = boite.getCenter(new THREE.Vector2());
+    const demi = AIR * Math.hypot(boite.max.x - x, boite.max.y - y);
+    const cadres = this.contenant(lieux, { x, y }).flatMap(niveau => [
+      this.cadreAutour(niveau, { x, y, demi }),
+      entier(niveau),
+    ]);
+    const cadre = cadres.find(vue => lieux.every(ou => estDansLeCadre(vue, ou))) ?? cadres.at(-1);
+    return { ...cadre, zone: cadre.niveau.id };
+  }
 }
 
 // --- Outils
@@ -338,7 +362,7 @@ export function contient(niveau, point) {
 }
 
 /** Vrai si un cadre montre un point, sans qu'il touche l'anneau. */
-export function estDansLeCadre(cadre, { x, y }) {
+function estDansLeCadre(cadre, { x, y }) {
   return Math.hypot(x - cadre.x, y - cadre.y) < cadre.demi * BORD_DE_ZONE;
 }
 

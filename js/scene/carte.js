@@ -1,9 +1,10 @@
 // La carte en relief : l'Europe sous un anneau de laiton, les lieux de la famille et ses migrations.
 // Fichiers voisins : carte-monde.js (ce que l'on voit, la plongée), carte-niveaux.js (lecture des cartes),
-// carte-relief.js (terrain et mers), carte-lieux.js (braises, arcs, noms), carte-table.js (décor).
+// carte-relief.js (terrain et mers), carte-lieux.js (braises, arcs, noms), carte-recit.js (histoire), carte-table.js.
 import * as THREE from 'three';
 import { siecleDe } from '../genealogie/famille.js';
 import { projeter } from '../genealogie/lieux.js';
+import { couleursDesNoms, grandsNoms } from '../genealogie/noms.js';
 import { Etats, borne, doux } from './scene.js';
 import {
   Lueurs,
@@ -24,16 +25,17 @@ import {
   situerNoms,
 } from './carte-lieux.js';
 import { Monde } from './carte-monde.js';
-import { contient, entier, estDansLeCadre } from './carte-niveaux.js';
+import { contient } from './carte-niveaux.js';
+import { avancerTrajet, listerTrajets } from './carte-recit.js';
 import { accent } from './carte-relief.js';
 import {
   CERCLE,
   SOL,
-  Soleil,
   Table,
   cadrerDans,
   changerForme,
   dessinerSituation,
+  poserSoleil,
   vueDeDessus,
   vueDesPoints,
   vueEntiere,
@@ -46,12 +48,12 @@ const LEVEE_A_PLAT = 0.12; // relief restant en vue à plat
 const EVENEMENTS_PAR_ZONE = 3; // en dessous, un berceau n'est pas proposé
 const NOMS_DE_PAYS = 700000; // m, demi-largeur affichée à partir de laquelle les pays sont nommés
 const LOINTAINS = [600000, 1100000]; // m, les lieux posés sur l'anneau apparaissent entre ces deux vues
-const AIR = 1.7; // place laissée autour des lieux que l'on vient voir
 
 const VITESSES_LIEUX = [3, 5, 7, 2.4]; // présence, éclat, survol, battement : plus = plus rapide
-const VITESSES_ARCS = [1.6, 4, 4, 1.5];
+const VITESSES_ARCS = [1.6, 4, 4, 4];
+const ARRIVEE_RECENTE = 14; // années pendant lesquelles, dans l'histoire, le nom d'un lieu passe devant les autres
 const ECLAT_LIEU = { normal: 1, siecle: 1.6, vise: 1.9, efface: 0.2, horsSiecle: 0.16 };
-const ECLAT_ARC = { normal: 1, siecle: 1, vise: 1.9, efface: 0.1, horsSiecle: 0.08 };
+const ECLAT_ARC = { normal: 1, siecle: 1, vise: 1.5, efface: 0.12, horsSiecle: 0.12 };
 
 const SANS_FILTRE = {
   selection: null, // personne choisie
@@ -83,6 +85,8 @@ export class Carte {
     this.recul = 1;
     this.reglages = SANS_FILTRE;
     this.vises = null; // personnes mises en valeur, ou null
+    this.isolee = null; // seule famille dont les trajets restent vifs ; '' : toutes celles sans couleur à elles
+    this.recit = null; // l'histoire ouverte
     this.survole = null;
     // donnés par l'interface : décale une vue pour laisser place à la fiche ; partie libre de l'écran, en px
     this.decaler = vue => vue;
@@ -103,7 +107,7 @@ export class Carte {
     this.scene.environment = socle.environnement;
     this.scene.environmentIntensity = 0.42;
     this.table = new Table(this.scene, this.communs);
-    this.soleil = new Soleil(this.communs, this.table.ciel);
+    poserSoleil(this.communs, this.table.ciel);
     this.monde = new Monde(socle, this.communs);
     this.scene.add(this.monde.groupe);
     this.poserUniformesDesLieux();
@@ -153,6 +157,9 @@ export class Carte {
     const annees = this.evenements.filter(x => !x.estime).map(x => x.annee); // la frise suit les dates notées
     this.annees = annees.length ? [annees[0], Math.max(...annees)] : [1900, new Date().getFullYear()];
     this.parPersonne = rangerParPersonne(this.evenements);
+    this.trajets = listerTrajets(this.parPersonne, this.famille.P);
+    this.nommees = grandsNoms(this.famille).map(({ nom }) => nom); // familles qui ont leur couleur
+    this.couleurDe = couleursDesNoms(this.famille);
   }
 
   /** L'Europe, puis les berceaux de la famille, du plus riche au plus modeste. */
@@ -183,6 +190,11 @@ export class Carte {
     return this.berceaux.find(zone => contient(zone, ou))?.id ?? null;
   }
 
+  /** Une famille qui a sa couleur, ou '' pour toutes les autres. */
+  familleDe(nom) {
+    return this.nommees.includes(nom) ? nom : '';
+  }
+
   /** Événements situés d'une personne. */
   lieuxDe(id) {
     return this.parPersonne.get(id) ?? [];
@@ -200,7 +212,7 @@ export class Carte {
     this.table.graver();
     this.socle.preparer(this).catch(erreur => console.warn(erreur.message)); // pendant le téléchargement
     await this.monde.ouvrir();
-    if (!this.monde.ferme) await this.montrer(this.cadreDe(id));
+    if (!this.monde.ferme) await this.montrer(this.monde.niveaux.cadreDe(id, this.berceaux));
   }
 
   async montrer(cadre) {
@@ -215,7 +227,6 @@ export class Carte {
     this.poserLieux(monde.niveauxVus());
     this.etats.finir();
     this.etatsArcs.finir();
-    this.soleil.maj(0, this.siecleEcoule());
     this.lueurs.dessiner(this.socle.rendu);
   }
 
@@ -252,13 +263,12 @@ export class Carte {
   }
 
   poserArcs(contexte) {
-    const cleDe = arc => `${arc.depart.cle}>${arc.arrivee.cle}`;
-    const avant = new Map(this.arcs.map((arc, numero) => [cleDe(arc), numero]));
-    this.arcs = relierLieux(this.parPersonne, this.lieuDe, this.famille.P);
-    const numeros = this.arcs.map(arc => avant.get(cleDe(arc)));
+    const avant = new Map(this.arcs.map(({ cle }, numero) => [cle, numero]));
+    this.arcs = relierLieux(this.trajets, this.lieuDe, nom => this.familleDe(nom));
+    const numeros = this.arcs.map(({ cle }) => avant.get(cle));
     this.etatsArcs = remplacerEtats(this.etatsArcs, numeros, VITESSES_ARCS);
     this.uniformesLieux.uArcs.value = this.etatsArcs.texture;
-    changerForme(this.traces, formeDesArcs(this.arcs, contexte, this.famille.P));
+    changerForme(this.traces, formeDesArcs(this.arcs, { ...contexte, couleurDe: this.couleurDe }));
   }
 
   detruire() {
@@ -281,14 +291,29 @@ export class Carte {
     this.arcs.forEach((arc, numero) => this.eclairerArc(arc, numero));
   }
 
+  /** Ne garde vifs que les trajets d'une famille ; null les rend tous. */
+  isoler(famille) {
+    this.isolee = famille;
+    this.appliquer(this.reglages);
+  }
+
+  /** Année où en est la frise, ou null si elle est au bout : tout est alors arrivé. */
+  get enCours() {
+    const { annee } = this.reglages;
+    return annee === null || annee >= this.annees[1] ? null : annee;
+  }
+
   /** Personnes à mettre en valeur, ou null si tout le monde l'est. */
   personnesVisees() {
     const { selection, chemin, lignee } = this.reglages;
     const aMontrer = selection && (chemin !== 'racine' || this.lieuxDe(selection).length);
     if (aMontrer) return brancheDe(this.famille.P, selection, chemin);
-    if (lignee == null) return null;
-    const personnes = [...this.famille.P.values()];
-    const retenues = personnes.filter(p => (typeof lignee === 'number' ? p.lignee : p.nom) === lignee);
+    if (lignee == null && this.isolee === null) return null;
+    const estVoulue = p => {
+      if (lignee == null) return this.familleDe(p.nom) === this.isolee;
+      return (typeof lignee === 'number' ? p.lignee : p.nom) === lignee;
+    };
+    const retenues = [...this.famille.P.values()].filter(estVoulue);
     return new Set(retenues.map(p => p.id));
   }
 
@@ -296,20 +321,28 @@ export class Carte {
     const visibles = lieu.evenements.filter(x => this.dejaArrive(x) && x.qui.some(id => this.estCompte(id)));
     const duSiecle = visibles.filter(x => this.estDuSiecle(x));
     lieu.actifs = this.vises ? duSiecle.filter(x => x.qui.some(id => this.vises.has(id))) : duSiecle;
+    lieu.frais = this.enCours !== null && visibles.at(-1)?.annee > this.enCours - ARRIVEE_RECENTE;
     const eclat = this.eclat(ECLAT_LIEU, duSiecle.length, lieu.actifs.length);
     this.etats.fixer(lieu.index, visibles.length ? 1 : 0, eclat, this.estSurvole(lieu) ? 1 : 0);
   }
 
   eclairerArc(arc, numero) {
     const { chemin, lignee, selection } = this.reglages;
-    const visibles = arc.trajets.filter(x => this.dejaArrive(x) && this.estCompte(x.qui));
-    const duSiecle = visibles.filter(x => this.estDuSiecle(x));
+    const comptes = arc.trajets.filter(x => this.estCompte(x.qui));
+    const duSiecle = comptes.filter(x => this.estDuSiecle(x));
     // pour une personne seule, on montre sa vie et sa propre filiation, pas celle de ses enfants
     const enBranche = chemin !== 'racine' || lignee != null;
-    const estVise = x => this.vises.has(x.qui) && (enBranche || x.sorte === 'vie' || x.qui === selection);
+    const estVise = x => {
+      if (!selection && lignee == null) return arc.famille === this.isolee;
+      return this.vises.has(x.qui) && (enBranche || x.sorte === 'vie' || x.qui === selection);
+    };
     const actifs = this.vises ? duSiecle.filter(estVise) : duSiecle;
     const eclat = this.eclat(ECLAT_ARC, duSiecle.length, actifs.length);
-    this.etatsArcs.fixer(numero, visibles.length ? 1 : 0, eclat);
+    const { trace, tete, vif } = avancerTrajet(comptes, this.enCours);
+    this.etatsArcs.fixer(numero, trace, eclat, tete, vif * Math.min(1, eclat));
+    this.etatsArcs.actuel[numero * 4 + 2] = tete; // sans glissement : le voyageur ne revient pas en arrière
+    if (this.enCours !== null) this.etatsArcs.actuel[numero * 4] = trace; // le trait suit la frise de tout près
+    this.etatsArcs.texture.needsUpdate = true;
   }
 
   eclat(eclats, nbDuSiecle, nbVises) {
@@ -396,35 +429,13 @@ export class Carte {
 
   // --- Plongée
 
-  /** Cadre d'un niveau ou d'un berceau. Un berceau encore sans carte se regarde dans sa région. */
-  cadreDe(id) {
-    const { liste, europe } = this.monde.niveaux;
-    const berceau = this.berceaux.find(zone => zone.id === id);
-    const niveau = liste.find(candidat => candidat.id === id);
-    if (niveau || !berceau) return { ...entier(niveau ?? europe), zone: niveau?.id ?? europe.id };
-    const { cx: x, cy: y, demi } = berceau;
-    const [autour] = this.monde.niveaux.contenant([{ x, y }]);
-    return { ...this.monde.niveaux.cadreAutour(autour, { x, y, demi }), zone: id };
-  }
-
-  /** Cadre qui montre tous ces lieux au plus près. */
-  cadrePour(lieux) {
-    const boite = new THREE.Box2().setFromPoints(lieux.map(({ x, y }) => new THREE.Vector2(x, y)));
-    const { x, y } = boite.getCenter(new THREE.Vector2());
-    const demi = AIR * Math.hypot(boite.max.x - x, boite.max.y - y);
-    const { niveaux } = this.monde;
-    const cadres = niveaux
-      .contenant(lieux, { x, y })
-      .flatMap(niveau => [niveaux.cadreAutour(niveau, { x, y, demi }), entier(niveau)]);
-    const cadre = cadres.find(vue => lieux.every(ou => estDansLeCadre(vue, ou))) ?? cadres.at(-1);
-    return { ...cadre, zone: cadre.niveau.id };
-  }
-
   /** Descend ou remonte d'un trait vers un niveau, un berceau (son identifiant) ou un lieu. */
   async plonger(cible) {
     await this.monde.ouvrir();
     const lieux = typeof cible === 'string' ? [] : [cible.ou ?? cible];
-    await this.voyager(lieux.length ? this.cadrePour(lieux) : this.cadreDe(cible), lieux);
+    const { niveaux } = this.monde;
+    const cadre = lieux.length ? niveaux.cadrePour(lieux) : niveaux.cadreDe(cible, this.berceaux);
+    await this.voyager(cadre, lieux);
   }
 
   /** Montre les lieux d'une personne, au plus près de ce qui les contient tous. */
@@ -432,17 +443,17 @@ export class Carte {
     const lieux = this.lieuxDe(id).map(x => x.ou);
     if (!lieux.length) return;
     await this.monde.ouvrir();
-    await this.voyager(this.cadrePour(lieux), lieux);
+    await this.voyager(this.monde.niveaux.cadrePour(lieux), lieux);
   }
 
   /** Vue d'un cadre et de certains lieux, dans la partie de l'écran que l'interface laisse libre. */
   vueDegagee(cadre, lieux) {
     const vue = this.vueDe(cadre);
-    if (!lieux.length && !this.reglages.selection) return vue;
+    if (!lieux.length && !this.reglages.selection && !this.recit) return vue;
     if (!this.placeLibre) return this.decaler(vue);
     const proches = lieux.filter(ou => contient(this.monde.europe, ou));
     const points = proches.map(({ x, y }) => this.monde.surTable(x, y, cadre));
-    if (!points.length) points.push([vue.cible.x, vue.cible.z]);
+    if (!points.length) points.push(this.recit ? [0, 0] : [vue.cible.x, vue.cible.z]);
     return cadrerDans(this.placeLibre(), points, vue, this.socle);
   }
 
@@ -475,8 +486,9 @@ export class Carte {
     const lieux = this.lieux.filter(
       lieu => this.estPresent(lieu) && (!filtre || lieu.actifs.length || this.estSurvole(lieu)),
     );
-    const reperes = this.reperes.filter(repere => this.estSurLaTable(repere, 0.3));
-    const pays = this.monde.fenetre.demi > NOMS_DE_PAYS ? this.pays : [];
+    const surLaTable = nom => this.estSurLaTable(nom, 0.3);
+    const reperes = this.reperes.filter(surLaTable);
+    const pays = this.monde.fenetre.demi > NOMS_DE_PAYS ? this.pays.filter(surLaTable) : [];
     return [
       ...lieux.map(lieu => this.etiquetteLieu(lieu)),
       ...reperes.map(repere => etiqueterNom(repere, this.pied(repere), 'repere', -5)),
@@ -510,6 +522,7 @@ export class Carte {
     communs.uEcran.value.set(width, height, height / this.socle.h);
     communs.uEchelle.value = this.socle.echelleDesPoints ?? 1;
     if (this.lever(dt)) monde.placer();
+    this.recit?.suivre(this.reglages.annee ?? this.annees[1], dt);
     monde.maj(dt);
     const glisse = monde.version !== this.versionVue;
     this.versionVue = monde.version;
@@ -519,9 +532,8 @@ export class Carte {
 
     const eclats = this.etats.maj(dt);
     const arcs = this.etatsArcs.maj(dt);
-    const soleil = this.soleil.maj(this.socle.calme ? Infinity : dt, this.siecleEcoule());
     if (eclats || glisse) this.lueurs.dessiner(this.socle.rendu);
-    return glisse || eclats || arcs || soleil || monde.plongee !== null;
+    return glisse || eclats || arcs || monde.plongee !== null;
   }
 
   /** Fait monter ou descendre le relief. Rend vrai s'il bouge encore. */
@@ -540,13 +552,8 @@ export class Carte {
     const { monde } = this;
     this.table.tailler((x, z) => monde.hauteur(x, z));
     const [debut, fin] = LOINTAINS;
-    this.uniformesLieux.uLointains.value = borne((monde.fenetre.demi - debut) / (fin - debut), 0, 1);
-  }
-
-  /** Part du siècle déjà passée quand la frise remonte le temps, ou null si elle est au bout. */
-  siecleEcoule() {
-    const { annee } = this.reglages;
-    return annee == null || annee >= this.annees[1] ? null : (annee % 100) / 100;
+    const deLoin = borne((monde.fenetre.demi - debut) / (fin - debut), 0, 1);
+    this.uniformesLieux.uLointains.value = this.recit ? 1 : deLoin; // l'histoire va aussi outre-mer
   }
 
   aplatir(aPlat) {

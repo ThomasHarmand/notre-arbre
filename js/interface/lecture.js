@@ -1,20 +1,24 @@
 // Les deux animations : l'arbre qui pousse, et l'histoire de la famille racontée sur la carte.
 import { app, filtre } from '../app.js';
-import { avecDe } from '../genealogie/gedcom.js';
-import { majuscule } from '../genealogie/parente.js';
-import { changerAnnee, survolerNid } from './affichage.js';
-import { $, changerIcone, collerPonctuation, enumerer, pluriel } from './page.js';
+import { changerAnnee } from './affichage.js';
+import { $, changerIcone, collerPonctuation, element } from './page.js';
+import { ecrireConclusion, ecrireRecit } from './recit.js';
+import { famillesEnRoute, fermerRecit, ouvrirRecit } from '../scene/carte-recit.js';
 import { PAS_MAX } from '../scene/scene.js';
 
-const ANNEES_PAR_CHAPITRE = 25;
+const DUREE_HISTOIRE = 36; // s, du premier événement au dernier, à la vitesse normale
+const DUREE_PHRASE = 2.8; // s, au moins, pour lire une phrase
 const DUREE_CONCLUSION = 11_000; // ms
+const COUPURE = 1; // s ; une image plus lente que cela (page cachée) ne fait pas sauter les années
+const SAUT = 6; // années ; au-delà, on a tiré la frise : les lieux ne battent pas tous à la fois
 const VITESSES = [
-  { facteur: 1, nom: 'Vitesse normale' },
-  { facteur: 2, nom: 'Vitesse double' },
-  { facteur: 0.5, nom: 'Vitesse lente' },
+  { facteur: 1, nom: 'normale', signe: '× 1' },
+  { facteur: 2, nom: 'rapide', signe: '× 2' },
+  { facteur: 0.5, nom: 'lente', signe: '× ½' },
 ];
 
-let lecture = null; // { type: 'pousse' | 'histoire', temps, dernier, … }
+let lecture = null; // ce qui avance : { type: 'pousse' | 'histoire', dernier, … }
+let histoire = null; // l'histoire ouverte, en marche ou en pause : { phrases }
 let vitesse = 0; // rang dans VITESSES
 let finConclusion = 0;
 
@@ -30,23 +34,21 @@ export function demarrerPousse(duree, retard = 0) {
 }
 
 /** Raconte l'histoire depuis l'année affichée, ou depuis le début si la frise est à la fin. */
-export function demarrerHistoire() {
-  arreterLecture();
-  const depuis = filtre.annee >= app.carte.annees[1] ? -Infinity : filtre.annee;
-  lecture = {
-    type: 'histoire',
-    temps: 0,
-    dernier: performance.now(),
-    chapitres: ecrireChapitres(depuis),
-    rang: 0,
-    annee: null,
-    annonce: false,
-  };
+export async function demarrerHistoire() {
+  const [debut, fin] = app.carte.annees;
+  const annee = filtre.annee === null || filtre.annee >= fin ? debut : filtre.annee;
+  clearTimeout(finConclusion);
+  histoire = { phrases: ecrireRecit(anneesParSeconde() * DUREE_PHRASE) };
+  lecture = { type: 'histoire', dernier: performance.now(), annee, tenue: false };
+  montrerFamilles();
+  montrerAnnee(annee);
   refleter();
+  await ouvrirRecit(app.carte, annee);
 }
 
+/** Met en pause, ou arrête tout. garderRecit : laisse l'histoire ouverte, avec sa légende et ses trajets. */
 export function arreterLecture({ garderRecit = false } = {}) {
-  if (!garderRecit) $('#recit').hidden = true;
+  if (!garderRecit) fermerHistoire();
   if (!lecture) return;
   const { type } = lecture;
   lecture = null;
@@ -54,156 +56,117 @@ export function arreterLecture({ garderRecit = false } = {}) {
   refleter();
 }
 
+function fermerHistoire() {
+  $('#recit').hidden = true;
+  $('#familles').hidden = true;
+  if (!histoire) return;
+  histoire = null;
+  fermerRecit(app.carte);
+}
+
 export function changerVitesse() {
   vitesse = (vitesse + 1) % VITESSES.length;
-  $('#vitesse').textContent = VITESSES[vitesse].nom;
+  if (histoire) histoire.phrases = ecrireRecit(anneesParSeconde() * DUREE_PHRASE);
+  refleterVitesse();
+}
+
+/** La même tout au long de l'histoire : la frise avance d'un pas régulier. */
+function anneesParSeconde() {
+  const [debut, fin] = app.carte.annees;
+  return ((fin - debut) / DUREE_HISTOIRE) * VITESSES[vitesse].facteur;
 }
 
 /** Appelée à chaque image. */
 export function animerLecture() {
   if (!lecture) return;
   const maintenant = performance.now();
-  lecture.temps += Math.min(PAS_MAX, (maintenant - lecture.dernier) / 1000);
+  const pas = (maintenant - lecture.dernier) / 1000;
   lecture.dernier = maintenant;
-  if (lecture.type === 'pousse') animerPousse();
-  else animerHistoire();
+  if (lecture.type === 'pousse') animerPousse(Math.min(PAS_MAX, pas));
+  else animerHistoire(Math.min(COUPURE, pas));
 }
 
-function animerPousse() {
+function animerPousse(pas) {
+  lecture.temps += pas;
   const avancement = lecture.temps / lecture.duree;
   if (avancement >= 1) arreterLecture();
   else app.chene.croitre(Math.max(0, avancement));
 }
 
-function animerHistoire() {
-  const chapitre = lecture.chapitres[lecture.rang];
-  if (!chapitre) {
-    conclure();
-    return;
-  }
-  if (!lecture.annonce) {
-    lecture.annonce = true;
-    lecture.temps = 0;
-    raconter(chapitre.texte);
-  }
-  const duree = chapitre.duree / VITESSES[vitesse].facteur;
-  const avancement = Math.min(1, lecture.temps / (duree * 0.72)); // le dernier quart laisse le temps de lire
-  avancerJusqua(Math.round(chapitre.debut + (chapitre.fin - chapitre.debut) * avancement), chapitre);
-  if (lecture.temps >= duree) {
-    lecture.rang++;
-    lecture.annonce = false;
-  }
+function animerHistoire(pas) {
+  if (lecture.tenue) return; // la frise est sous le doigt
+  lecture.annee += pas * anneesParSeconde();
+  if (lecture.annee >= app.carte.annees[1]) conclure();
+  else montrerAnnee(lecture.annee);
 }
 
-function avancerJusqua(annee, chapitre) {
-  if (annee === lecture.annee) return;
-  const precedente = lecture.annee ?? chapitre.debut - 1;
-  lecture.annee = annee;
+/** La frise est tirée à la main. Pendant la lecture, l'histoire repart de là. */
+export function tirerFrise(annee) {
+  if (lectureEnCours() === 'pousse') arreterLecture();
+  if (lecture) lecture.annee = annee;
+  montrerAnnee(annee);
+}
+
+/** tenue : vrai tant que le doigt est sur la frise ; l'histoire l'attend. */
+export function tenirFrise(tenue) {
+  if (lecture) lecture.tenue = tenue;
+}
+
+/** annee : à virgule, pour que les traits avancent sans saccade. */
+function montrerAnnee(annee) {
+  const precedente = filtre.annee ?? annee;
   changerAnnee(annee);
-  app.carte.battre(chapitre.evenements.filter(e => e.annee > precedente && e.annee <= annee));
+  if (!histoire) return;
+  const phrase = histoire.phrases.findLast(({ debut }) => debut <= annee);
+  if (phrase) raconter(phrase.texte);
+  if (annee - precedente > SAUT) return;
+  app.carte.battre(app.carte.evenements.filter(e => e.annee > precedente && e.annee <= annee));
 }
 
 function raconter(texte) {
-  $('#recit').hidden = false;
-  $('#recit').textContent = collerPonctuation(texte);
+  const recit = $('#recit');
+  recit.hidden = false;
+  const voulu = collerPonctuation(texte);
+  if (recit.textContent !== voulu) recit.textContent = voulu;
 }
 
+/** La vue reste où elle est : on y voit alors tous les trajets de la famille. */
 function conclure() {
   arreterLecture({ garderRecit: true });
   changerAnnee(app.carte.annees[1]);
   raconter(ecrireConclusion());
-  survolerNid();
-  clearTimeout(finConclusion);
   finConclusion = setTimeout(() => {
-    if (!lecture) $('#recit').hidden = true;
+    $('#recit').hidden = true;
   }, DUREE_CONCLUSION);
 }
 
-// --- Le récit
+// --- La légende : une couleur par famille
 
-/** Un chapitre par quart de siècle, résumé en une phrase. */
-function ecrireChapitres(depuis) {
-  const quarts = new Map();
-  for (const evenement of app.carte.evenements) {
-    if (evenement.estime || evenement.annee <= depuis) continue;
-    const quart = Math.floor(evenement.annee / ANNEES_PAR_CHAPITRE) * ANNEES_PAR_CHAPITRE;
-    if (!quarts.has(quart)) quarts.set(quart, []);
-    quarts.get(quart).push(evenement);
-  }
-  return [...quarts]
-    .sort((a, b) => a[0] - b[0])
-    .map(([quart, evenements]) => ecrireChapitre(quart, evenements));
+function montrerFamilles() {
+  const boutons = famillesEnRoute(app.carte).map(({ nom, couleur }) => {
+    const b = element('button', { type: 'button', onclick: () => isoler(nom) }, nom || 'Autres');
+    b.style.setProperty('--c', couleur);
+    b.dataset.famille = nom;
+    return b;
+  });
+  const finir = element('button', { type: 'button', className: 'finir' }, '×');
+  finir.setAttribute('aria-label', 'Fermer l’histoire');
+  finir.onclick = () => arreterLecture();
+  $('#familles').replaceChildren(finir, ...boutons);
+  $('#familles').hidden = false;
+  refleterFamilles();
 }
 
-function ecrireChapitre(quart, evenements) {
-  const debut = Math.max(quart, app.carte.annees[0]);
-  const fin = Math.min(quart + ANNEES_PAR_CHAPITRE - 1, app.carte.annees[1]);
-  const duree = 1.9 + Math.min(1.1, 0.055 * evenements.length); // secondes : plus long s'il se passe plus de choses
-  return { debut, fin, duree, evenements, texte: resumer(evenements) };
+/** Toucher une famille l'isole ; la toucher encore les rend toutes. */
+function isoler(nom) {
+  app.carte.isoler(app.carte.isolee === nom ? null : nom);
+  app.scene.reveiller();
+  refleterFamilles();
 }
 
-/** Deux lignes au plus sur un téléphone, pour ne pas cacher la carte. La frise donne déjà l'année. */
-function resumer(evenements) {
-  if (evenements.length === 1) {
-    const [seul] = evenements;
-    return `${seul.annee} · ${seul.texte}, ${seul.ou.ville}`;
-  }
-  const noms = plusFrequents(
-    evenements.flatMap(e => e.qui.map(id => app.famille.P.get(id).nom)),
-    2,
-  );
-  const [ville] = plusFrequents(
-    evenements.map(e => e.ou.ville),
-    1,
-  );
-  const compter = type => evenements.filter(e => e.type === type).length;
-  const faits = [
-    ['naissance', 'naissance'],
-    ['mariage', 'mariage'],
-    ['deces', 'décès'],
-  ]
-    .filter(([type]) => compter(type))
-    .map(([type, mot]) => pluriel(compter(type), mot));
-  const quiEtOu = noms.length ? `Les ${enumerer(noms)} ${aLaVille(ville)}` : ville;
-  return `${quiEtOu} : ${enumerer(faits) || pluriel(evenements.length, 'événement')}`;
-}
-
-function plusFrequents(liste, nombre) {
-  const comptes = new Map();
-  for (const mot of liste) if (mot) comptes.set(mot, (comptes.get(mot) ?? 0) + 1);
-  return [...comptes]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, nombre)
-    .map(([mot]) => mot);
-}
-
-// « le » et « les » se fondent avec « à » et « de » : au Creusot, des Mées ; « la » et « l’ » restent
-const ARTICLE = /^(Les?) /;
-
-/** « à Beaune », « au Creusot », « aux Mées » */
-function aLaVille(ville) {
-  const article = ARTICLE.exec(ville)?.[1];
-  if (!article) return `à ${ville}`;
-  return ville.replace(ARTICLE, article === 'Le' ? 'au ' : 'aux ');
-}
-
-/** « de Beaune », « d’Autun », « du Creusot », « des Mées » */
-function deLaVille(ville) {
-  const article = ARTICLE.exec(ville)?.[1];
-  if (!article) return avecDe(ville);
-  return ville.replace(ARTICLE, article === 'Le' ? 'du ' : 'des ');
-}
-
-function ecrireConclusion() {
-  const connus = app.carte.evenements.filter(e => !e.estime);
-  if (!connus.length) return 'Toute l’histoire est sur la carte.';
-  const [premier, dernier] = [connus[0], connus.at(-1)];
-  return (
-    `${majuscule(deLaVille(premier.ou.ville))} en ${premier.annee} ` +
-    `${aLaVille(dernier.ou.ville)} en ${dernier.annee} : ` +
-    `${pluriel(app.famille.generations, 'génération')}, ` +
-    `${pluriel(app.carte.tousLieux.length, 'lieu', 'lieux')}.`
-  );
+function refleterFamilles() {
+  for (const b of document.querySelectorAll('[data-famille]'))
+    b.setAttribute('aria-pressed', b.dataset.famille === app.carte.isolee);
 }
 
 // --- Boutons
@@ -212,12 +175,20 @@ function refleter() {
   const type = lectureEnCours();
   document.body.dataset.lecture = type ?? '';
   $('#vitesse').hidden = type !== 'histoire';
-  refleterBouton($('#lire'), type === 'pousse', 'Faire pousser');
-  refleterBouton($('#lire-temps'), type === 'histoire', 'Lire l’histoire');
+  refleterVitesse();
+  refleterBouton($('#lire'), type === 'pousse' ? 'Arrêter' : '', 'Faire pousser');
+  refleterBouton($('#lire-temps'), type === 'histoire' ? 'Pause' : '', 'Lire l’histoire');
 }
 
-function refleterBouton(b, actif, texte) {
-  changerIcone(b, actif ? 'pause' : 'lire');
-  b.querySelector('span').textContent = actif ? 'Arrêter' : texte;
-  b.setAttribute('aria-label', actif ? 'Arrêter' : texte);
+function refleterVitesse() {
+  const { nom, signe } = VITESSES[vitesse];
+  $('#vitesse').replaceChildren(element('small', {}, 'Vitesse'), signe);
+  $('#vitesse').setAttribute('aria-label', `Vitesse ${nom}, toucher pour en changer`);
+}
+
+/** enMarche : texte du bouton quand l'animation tourne, ou vide si elle est arrêtée. */
+function refleterBouton(b, enMarche, texte) {
+  changerIcone(b, enMarche ? 'pause' : 'lire');
+  b.querySelector('span').textContent = enMarche || texte;
+  b.setAttribute('aria-label', enMarche || texte);
 }

@@ -55,6 +55,11 @@
     margin: 0 auto;
   }
 
+  .familles button {
+    margin-inline: 1px;
+    padding-inline: 7px;
+  }
+
   #raccourcis {
     right: var(--marge);
     bottom: calc(var(--bord-bas) + 26px);
@@ -415,6 +420,18 @@
 
   #raccourcis {
     bottom: 12px;
+  }
+
+  /* l'image seule, comme sur un téléphone debout : écrit en entier, il couvrirait la frise */
+  #ensemble {
+    padding-right: 12px;
+  }
+
+  #ensemble span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
   }
 
   .feuille {

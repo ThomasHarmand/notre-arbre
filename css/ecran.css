@@ -403,6 +403,57 @@ body::before {
   text-wrap: balance;
 }
 
+/* une couleur par famille ; elles prennent la place des régions tant que l'histoire est ouverte */
+.familles {
+  text-align: center;
+}
+
+.familles button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  margin: 0 2px 5px;
+  padding: 0 9px;
+  border: 1px solid var(--trait);
+  border-radius: 19px;
+  background: var(--voile);
+  font-size: .8125rem;
+  vertical-align: top;
+}
+
+.familles [data-famille]::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.familles [aria-pressed=true] {
+  border-color: var(--c);
+  background: #2a2013;
+  color: var(--c);
+}
+
+.familles:has([aria-pressed=true]) [aria-pressed=false] {
+  opacity: .6;
+}
+
+/* la croix se range à droite de la première ligne */
+.familles .finir {
+  float: right;
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+  color: var(--or-clair);
+  font-size: 1.375rem;
+}
+
+.familles:not([hidden]) + .berceaux {
+  display: none;
+}
+
 .berceaux {
   display: flex;
   gap: 8px;
@@ -470,10 +521,17 @@ body::before {
 
 #vitesse {
   flex: none;
-  max-width: 5.4em;
+  color: var(--or-clair);
+  font: 600 1.25rem/1.1 var(--titres);
+  font-variant-numeric: lining-nums;
+  text-align: center;
+  text-decoration: none;
+}
+
+#vitesse small {
+  display: block;
   color: var(--sable);
-  font-size: .875rem;
-  line-height: 1.15;
+  font: .8125rem/1.1 var(--texte);
 }
 
 #raccourcis {

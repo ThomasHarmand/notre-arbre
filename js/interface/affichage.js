@@ -300,11 +300,15 @@ export function appliquer() {
   app.scene.reveiller();
 }
 
+/** annee : à virgule pendant l'histoire ; la frise, elle, ne montre que des années entières. */
 export function changerAnnee(annee, { muet = false } = {}) {
   filtre.annee = annee;
-  $('#temps').value = annee;
-  $('#annee').textContent = annee;
-  remplirCurseur($('#temps'));
+  const entiere = Math.floor(annee);
+  if (muet || $('#annee').textContent !== String(entiere)) {
+    $('#temps').value = entiere;
+    $('#annee').textContent = entiere;
+    remplirCurseur($('#temps'));
+  }
   if (!muet) app.carte.appliquer(filtre);
   app.scene.reveiller();
 }
@@ -388,13 +392,6 @@ export async function choisirZone(zone) {
     pannePourCarte(erreur);
   }
   refleterUnivers();
-}
-
-/** Vue plongeante sur la ville du nid, à la fin de l'histoire. */
-export function survolerNid() {
-  const { carte } = app;
-  const nid = carte.lieux.find(lieu => lieu.nid);
-  if (nid) carte.plonger(nid).then(refleterUnivers).catch(pannePourCarte);
 }
 
 /** Montre tout l'arbre, la lignée choisie, ou toute la partie de la carte que l'on regarde. */
