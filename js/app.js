@@ -7,7 +7,8 @@ export const app = {
   scene: null, // moteur 3D (scene/scene.js)
   chene: null,
   carte: null,
-  univers: null, // ce qui est à l'écran : app.chene ou app.carte
+  tableau: null, // l'arbre classique, à plat
+  univers: null, // ce qui est à l'écran : app.chene, app.carte ou app.tableau
 };
 
 /** Ce qui est mis en valeur dans l'arbre et sur la carte. */

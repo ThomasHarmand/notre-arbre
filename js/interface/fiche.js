@@ -17,7 +17,7 @@ import {
   pluriel,
 } from './page.js';
 import { estOuverte, fermerFeuille, hauteurFeuille, ouvrirFeuille } from './feuille.js';
-import { allerA, appliquer, enHexa, recentrerSur, selectionner } from './affichage.js';
+import { allerA, appliquer, enHexa, montrerEnsemble, recentrerSur, selectionner } from './affichage.js';
 import { sectionFrise } from './frise.js';
 import { ouvrirFiche, ajouterProche, confirmerRetrait } from './formulaires.js';
 import { choisirPhoto, sectionDocuments, voirDocument } from './documents.js';
@@ -255,8 +255,9 @@ function gestes(p) {
     boutons.push(boutonIcone('bulle', 'Souvenir', () => ouvrirNotes(p.id, { ecrire: true })));
   }
   if (univers !== chene) boutons.push(boutonIcone('chene', 'Dans le chêne', () => allerA(chene)));
-  else if (carte.lieuxDe(p.id).length)
+  if (univers !== carte && carte.lieuxDe(p.id).length)
     boutons.push(boutonIcone('carte', 'Sur la carte', () => allerA(carte)));
+  if (univers !== app.tableau) boutons.push(boutonIcone('arbre', 'Dans l’arbre', () => allerA(app.tableau)));
   return element('div', { className: 'gestes' }, boutons);
 }
 
@@ -501,7 +502,7 @@ function montrerNom(nom) {
   cacherFiche();
   filtre.lignee = nom;
   appliquer();
-  if (app.univers === app.chene) app.scene.volerVers(app.chene.vueInitiale());
+  if (app.univers !== app.carte) montrerEnsemble();
 }
 
 // --- Bas de fiche

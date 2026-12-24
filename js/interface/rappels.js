@@ -86,7 +86,7 @@ function decrireRetour() {
 }
 
 export function leverLesFiltres() {
-  const deLoin = filtre.lignee != null && !filtre.selection && app.univers === app.chene;
+  const deLoin = filtre.lignee != null && !filtre.selection && app.univers !== app.carte;
   Object.assign(filtre, { siecle: 0, lignee: null });
   appliquer();
   if (deLoin) montrerEnsemble();
@@ -96,5 +96,5 @@ function montrerToutesLesGenerations() {
   filtre.generations = app.famille.generations;
   $('#generations').value = filtre.generations;
   appliquer();
-  if (!filtre.selection && app.univers === app.chene) montrerEnsemble(1.4);
+  if (!filtre.selection && app.univers !== app.carte) montrerEnsemble(1.4);
 }

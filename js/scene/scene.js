@@ -126,6 +126,7 @@ export class Scene3D {
     this.univers = null; // le chêne ou la carte
     this.vol = null; // trajet de caméra en cours
     this.cinema = false; // tour continu, interface cachée
+    this.enPause = false; // vrai quand l'arbre classique cache la 3D : elle ne dessine plus
     this.fige = false; // vrai pendant un export, qui dessine alors lui-même ses images
     this.enPanne = false; // vrai tant que la carte graphique n'est pas revenue après une perte
     this.pincement = false; // vrai tant que deux doigts touchent l'image
@@ -377,7 +378,7 @@ export class Scene3D {
     this.dernierReveil = performance.now();
     if (this.posee) this.horloge = this.dernierReveil; // le temps passé à l'arrêt ne compte pas
     this.posee = false;
-    if (this.avantImage && !this.prochainTour) this.prevoirTour();
+    if (this.avantImage && !this.prochainTour && !this.enPause) this.prevoirTour();
   }
 
   prevoirTour() {
@@ -387,7 +388,7 @@ export class Scene3D {
   /** Un tour de boucle par rafraîchissement de l'écran, sauf si l'image est posée ou pendant un export. */
   tourner() {
     this.prochainTour = 0;
-    if (this.posee || this.fige) return;
+    if (this.posee || this.fige || this.enPause) return;
     this.prevoirTour(); // d'abord : une erreur dans une image n'arrête pas les suivantes
     this.avantImage();
     this.image();

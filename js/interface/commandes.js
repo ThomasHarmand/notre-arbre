@@ -22,7 +22,6 @@ import {
   montrerInterface,
   oublierVisee,
   planter,
-  proposerLignees,
   quitterCinema,
   recadrer,
   refleterUnivers,
@@ -37,6 +36,8 @@ import {
   lectureEnCours,
 } from './lecture.js';
 import { basculerAtelier, commencerBranche, fermerAtelier } from './atelier.js';
+import { proposerLignees } from './legendes.js';
+import { basculerTouteLaFamille, brancherTableau, zoomerAuClavier } from './tableau.js';
 import { brancherRappels, leverLesFiltres, refleterRappels } from './rappels.js';
 import { joindreDocuments } from './documents.js';
 import {
@@ -61,6 +62,7 @@ export function brancherCommandes() {
     recadrer();
   });
   brancherToile();
+  brancherTableau();
   brancherRubriques();
   brancherFrise();
   brancherRappels();
@@ -138,9 +140,11 @@ function cliquer(e) {
 function brancherRubriques() {
   $('#u-chene').onclick = () => montrerUnivers(app.chene);
   $('#u-carte').onclick = () => montrerUnivers(app.carte);
+  $('#u-arbre').onclick = () => montrerUnivers(app.tableau);
   $('#u-atelier').onclick = basculerAtelier;
   $('#ensemble').onclick = revenirVueEnsemble;
   $('#choisir-lignee').onclick = proposerLignees;
+  $('#deplier').onclick = basculerTouteLaFamille;
   $('#ouvrir-recherche').onclick = ouvrirRecherche;
 }
 
@@ -237,7 +241,7 @@ function brancherGenerations() {
     if (pointerType === 'touch' && enHauteur > Math.max(GESTE_VERTICAL, deCote)) annuler();
   };
   curseur.onchange = () => {
-    if (!filtre.selection && !app.scene.cinema && app.univers === app.chene) montrerEnsemble(1.4);
+    if (!filtre.selection && !app.scene.cinema && app.univers !== app.carte) montrerEnsemble(1.4);
   };
 }
 
@@ -293,8 +297,10 @@ async function garderSouvenir(quoi) {
 }
 
 const EXPORTS = {
-  async photo({ exporterPhoto }, nom) {
-    await exporterPhoto(app.scene, `${nom}-${app.univers.nom}`);
+  async photo({ exporterPhoto, exporterTableau }, nom) {
+    if (app.univers === app.tableau)
+      await exporterTableau(app.tableau, nom, document.title, $('#surtitre').textContent);
+    else await exporterPhoto(app.scene, `${nom}-${app.univers.nom}`);
     message('Photo enregistrée dans vos téléchargements.');
   },
   async film({ exporterFilm }, nom) {
@@ -418,7 +424,8 @@ function auClavier(e) {
     e.preventDefault();
     ouvrirRecherche();
   }
-  const surArbre = e.target === $('#toile') || e.target === document.body;
+  if (!e.ctrlKey && !e.metaKey && zoomerAuClavier(e.key)) return;
+  const surArbre = [$('#toile'), $('#tableau'), document.body].includes(e.target);
   if (surArbre && e.key.startsWith('Arrow')) {
     e.preventDefault();
     marcherDansLArbre(e.key, e.shiftKey);

@@ -6,6 +6,7 @@ import { filmer } from './mp4.js';
 import { telecharger } from './page.js';
 
 export { exporterPlanche } from './planche.js';
+export { exporterTableau } from './photo-tableau.js';
 
 // --- Photo
 const LARGEUR_PHOTO = 3840; // points visés en largeur
@@ -132,7 +133,7 @@ function dessinerTitre(crayon, agrandissement) {
   crayon.fillText(texteDe('#surtitre'), 35, innerHeight - 30);
 }
 
-function enPNG(toile) {
+export function enPNG(toile) {
   return new Promise((accepter, refuser) => {
     toile.toBlob(blob => {
       if (blob) accepter(blob);

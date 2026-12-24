@@ -1,3 +1,3 @@
-# Notre arbre
+# Arbre généalogique d'Agathe
 
-Site prive : il s'ouvre avec un mot de passe.
+Site privé : il s'ouvre avec un mot de passe.

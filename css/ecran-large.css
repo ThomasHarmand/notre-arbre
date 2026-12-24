@@ -31,7 +31,7 @@
     right: auto;
     bottom: calc(var(--bord-bas) + 18px);
     left: 50%;
-    width: min(440px, 60vw);
+    width: clamp(330px, 100vw - 400px, 540px); /* laisse les boutons de droite libres */
     height: 66px;
     padding: 0 8px;
     border: 1px solid var(--trait);
@@ -124,7 +124,7 @@
 
   .avec-feuille .onglets {
     left: calc((100vw - var(--colonne) - var(--marge)) / 2);
-    width: min(440px, calc(100vw - var(--colonne) - 3 * var(--marge)));
+    width: min(540px, calc(100vw - var(--colonne) - 3 * var(--marge)));
   }
 }
 

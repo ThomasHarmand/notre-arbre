@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <!-- L'empreinte sha256 est celle du texte de l'importmap plus bas : s'il change, la console du navigateur (touche F12) donne la nouvelle. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PX3MWiiR0cA8TEvDWA+6SN+yBTq43DgWVHQPyu4FnBM='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.github.com; media-src blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-1IsvkV6OZQ60tag0HnrislVwEO7TV9NoFoGAHCHrY3U='; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self' https://api.github.com; media-src blob:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
   <!-- La publication remplace « ordinateur » par « coffre » dans la ligne suivante. -->
   <meta name="arbre" content="coffre">
-  <meta name="version" content="dac6eb06da">
-  <title>Notre arbre</title>
+  <meta name="version" content="27df68896c">
+  <title>Arbre généalogique d’Agathe</title>
   <meta name="description" content="Un arbre de famille en relief.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
@@ -20,25 +20,26 @@
   <link rel="stylesheet" href="css/ouverture.css?v=eb71998a03">
   <link rel="stylesheet" href="css/ecran.css?v=58d9ed91a4">
   <link rel="stylesheet" href="css/recherche.css?v=ceea42210e">
-  <link rel="stylesheet" href="css/ecran-large.css?v=54f5a7861a">
+  <link rel="stylesheet" href="css/ecran-large.css?v=b626975e6a">
   <link rel="stylesheet" href="css/rappels.css?v=317f498ab7">
   <link rel="stylesheet" href="css/fiche.css?v=6286dc57e6">
   <link rel="stylesheet" href="css/vie.css?v=bf76746103">
   <link rel="stylesheet" href="css/souvenirs.css?v=812594e5ea">
   <link rel="stylesheet" href="css/panneaux.css?v=617b9c6a2f">
   <link rel="stylesheet" href="css/fenetre.css?v=aa11eae912">
+  <link rel="stylesheet" href="css/tableau.css?v=0a060343a1">
   <link rel="stylesheet" href="css/texte-agrandi.css?v=0440de02e2">
-  <script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/","./js/app.js":"./js/app.js?v=67c04bd3cf","./js/genealogie/apports.js":"./js/genealogie/apports.js?v=f5345badf5","./js/genealogie/branches.js":"./js/genealogie/branches.js?v=f1967c3130","./js/genealogie/controles.js":"./js/genealogie/controles.js?v=7fc5f6b451","./js/genealogie/famille.js":"./js/genealogie/famille.js?v=a9ffc858dd","./js/genealogie/gedcom.js":"./js/genealogie/gedcom.js?v=732af7708e","./js/genealogie/lieux.js":"./js/genealogie/lieux.js?v=7c6d0608c8","./js/genealogie/noeuds.js":"./js/genealogie/noeuds.js?v=a50869ca7c","./js/genealogie/parente.js":"./js/genealogie/parente.js?v=c145ae8a3d","./js/genealogie/saisie.js":"./js/genealogie/saisie.js?v=f9141cab7e","./js/genealogie/vie.js":"./js/genealogie/vie.js?v=fe44c400a3","./js/interface/affichage.js":"./js/interface/affichage.js?v=a26e02c5cd","./js/interface/atelier.js":"./js/interface/atelier.js?v=bf1b500791","./js/interface/brouillons.js":"./js/interface/brouillons.js?v=6b423f3ada","./js/interface/champs.js":"./js/interface/champs.js?v=656a40e4ab","./js/interface/commandes.js":"./js/interface/commandes.js?v=785895caaa","./js/interface/dates-et-lieux.js":"./js/interface/dates-et-lieux.js?v=6ff7a76b29","./js/interface/documents.js":"./js/interface/documents.js?v=b5ffca4706","./js/interface/exports.js":"./js/interface/exports.js?v=5d38d29af5","./js/interface/feuille.js":"./js/interface/feuille.js?v=f89ee1027c","./js/interface/fiche.js":"./js/interface/fiche.js?v=e3bcf0c837","./js/interface/formulaires.js":"./js/interface/formulaires.js?v=9c512cdcb9","./js/interface/frise.js":"./js/interface/frise.js?v=c38cf2cca9","./js/interface/greffe.js":"./js/interface/greffe.js?v=bebdfe1812","./js/interface/lecture.js":"./js/interface/lecture.js?v=7e1de02b9a","./js/interface/mise-en-ligne.js":"./js/interface/mise-en-ligne.js?v=51180d7e3e","./js/interface/mp4.js":"./js/interface/mp4.js?v=5ae89a473d","./js/interface/notes.js":"./js/interface/notes.js?v=0666e990fc","./js/interface/page.js":"./js/interface/page.js?v=7bd1efb716","./js/interface/planche.js":"./js/interface/planche.js?v=8fecaa29f4","./js/interface/profils.js":"./js/interface/profils.js?v=b7f23f50ad","./js/interface/rappels.js":"./js/interface/rappels.js?v=462c6cedfa","./js/interface/recherche.js":"./js/interface/recherche.js?v=be9165cedc","./js/interface/ressemblance.js":"./js/interface/ressemblance.js?v=146e4b07e9","./js/interface/retour.js":"./js/interface/retour.js?v=5d2f6c6772","./js/interface/vraisemblance.js":"./js/interface/vraisemblance.js?v=f7ba8712ef","./js/main.js":"./js/main.js?v=78ee9fda0b","./js/partage/coffre.js":"./js/partage/coffre.js?v=9d278f6c5f","./js/partage/depots.js":"./js/partage/depots.js?v=e18f9db5f7","./js/partage/journal.js":"./js/partage/journal.js?v=484410931f","./js/partage/porte.js":"./js/partage/porte.js?v=a4f6ff3346","./js/partage/publier.js":"./js/partage/publier.js?v=c68ba1992d","./js/partage/version.js":"./js/partage/version.js?v=f1288cf9ad","./js/scene/carte-lieux.js":"./js/scene/carte-lieux.js?v=4390cb6b03","./js/scene/carte-monde.js":"./js/scene/carte-monde.js?v=34ef90938a","./js/scene/carte-niveaux.js":"./js/scene/carte-niveaux.js?v=857d21d7c9","./js/scene/carte-relief.js":"./js/scene/carte-relief.js?v=20c66ef736","./js/scene/carte-table.js":"./js/scene/carte-table.js?v=df6bb44a1f","./js/scene/carte.js":"./js/scene/carte.js?v=6aae2ecf29","./js/scene/chene-bois.js":"./js/scene/chene-bois.js?v=3b47270563","./js/scene/chene-bourgeons.js":"./js/scene/chene-bourgeons.js?v=4217210443","./js/scene/chene-cadrage.js":"./js/scene/chene-cadrage.js?v=e4b9af5c27","./js/scene/chene-ciel.js":"./js/scene/chene-ciel.js?v=668a269da3","./js/scene/chene-commun.js":"./js/scene/chene-commun.js?v=a3d946513d","./js/scene/chene-cotes.js":"./js/scene/chene-cotes.js?v=789517e1a5","./js/scene/chene-decor.js":"./js/scene/chene-decor.js?v=3805a9a4c1","./js/scene/chene-detente.js":"./js/scene/chene-detente.js?v=304e40392c","./js/scene/chene-disposition.js":"./js/scene/chene-disposition.js?v=f9376b875a","./js/scene/chene-ecorce.js":"./js/scene/chene-ecorce.js?v=df4e0237b9","./js/scene/chene-ecriture.js":"./js/scene/chene-ecriture.js?v=b510666995","./js/scene/chene-feuilles.js":"./js/scene/chene-feuilles.js?v=439941540a","./js/scene/chene-garde.js":"./js/scene/chene-garde.js?v=2a47c2fc96","./js/scene/chene-motif.js":"./js/scene/chene-motif.js?v=0bdd43a59e","./js/scene/chene-noms.js":"./js/scene/chene-noms.js?v=d16bf104da","./js/scene/chene-places.js":"./js/scene/chene-places.js?v=bd601a745d","./js/scene/chene-plan-choisi.js":"./js/scene/chene-plan-choisi.js?v=050d9007e4","./js/scene/chene-plan-ensemble.js":"./js/scene/chene-plan-ensemble.js?v=5652f8e691","./js/scene/chene-plan.js":"./js/scene/chene-plan.js?v=f28136de4d","./js/scene/chene-plateau.js":"./js/scene/chene-plateau.js?v=98aca1297e","./js/scene/chene-regard.js":"./js/scene/chene-regard.js?v=b72ff37bb5","./js/scene/chene-saisons.js":"./js/scene/chene-saisons.js?v=bb8779c1f1","./js/scene/chene-seve.js":"./js/scene/chene-seve.js?v=00c7b32370","./js/scene/chene-traits.js":"./js/scene/chene-traits.js?v=cdfeabd130","./js/scene/chene-tubes.js":"./js/scene/chene-tubes.js?v=bcff734c71","./js/scene/chene-unions.js":"./js/scene/chene-unions.js?v=71904c7ff1","./js/scene/chene.js":"./js/scene/chene.js?v=a04ed90343","./js/scene/etiquettes.js":"./js/scene/etiquettes.js?v=0b5f669507","./js/scene/rendu.js":"./js/scene/rendu.js?v=aa6f701693","./js/scene/scene.js":"./js/scene/scene.js?v=d95f17e689","./js/secours.js":"./js/secours.js?v=9609a53067"}}</script>
+  <script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/","./js/app.js":"./js/app.js?v=ed54806251","./js/genealogie/apports.js":"./js/genealogie/apports.js?v=f5345badf5","./js/genealogie/branches.js":"./js/genealogie/branches.js?v=f1967c3130","./js/genealogie/controles.js":"./js/genealogie/controles.js?v=7fc5f6b451","./js/genealogie/famille.js":"./js/genealogie/famille.js?v=a9ffc858dd","./js/genealogie/gedcom.js":"./js/genealogie/gedcom.js?v=732af7708e","./js/genealogie/lieux.js":"./js/genealogie/lieux.js?v=7c6d0608c8","./js/genealogie/noeuds.js":"./js/genealogie/noeuds.js?v=a50869ca7c","./js/genealogie/noms.js":"./js/genealogie/noms.js?v=d5b7f725c1","./js/genealogie/parente.js":"./js/genealogie/parente.js?v=c145ae8a3d","./js/genealogie/saisie.js":"./js/genealogie/saisie.js?v=f9141cab7e","./js/genealogie/tableau-plis.js":"./js/genealogie/tableau-plis.js?v=50a28edcc6","./js/genealogie/tableau.js":"./js/genealogie/tableau.js?v=a1a983d6be","./js/genealogie/vie.js":"./js/genealogie/vie.js?v=fe44c400a3","./js/interface/affichage.js":"./js/interface/affichage.js?v=192a459ecc","./js/interface/atelier.js":"./js/interface/atelier.js?v=bf1b500791","./js/interface/brouillons.js":"./js/interface/brouillons.js?v=6b423f3ada","./js/interface/champs.js":"./js/interface/champs.js?v=656a40e4ab","./js/interface/commandes.js":"./js/interface/commandes.js?v=bfa5a8a445","./js/interface/dates-et-lieux.js":"./js/interface/dates-et-lieux.js?v=6ff7a76b29","./js/interface/documents.js":"./js/interface/documents.js?v=b5ffca4706","./js/interface/exports.js":"./js/interface/exports.js?v=13d269ed0a","./js/interface/feuille.js":"./js/interface/feuille.js?v=f89ee1027c","./js/interface/fiche.js":"./js/interface/fiche.js?v=ff866c24f6","./js/interface/formulaires.js":"./js/interface/formulaires.js?v=9c512cdcb9","./js/interface/frise.js":"./js/interface/frise.js?v=c38cf2cca9","./js/interface/greffe.js":"./js/interface/greffe.js?v=bebdfe1812","./js/interface/lecture.js":"./js/interface/lecture.js?v=7e1de02b9a","./js/interface/legendes.js":"./js/interface/legendes.js?v=946710600a","./js/interface/mise-en-ligne.js":"./js/interface/mise-en-ligne.js?v=51180d7e3e","./js/interface/mp4.js":"./js/interface/mp4.js?v=5ae89a473d","./js/interface/notes.js":"./js/interface/notes.js?v=0666e990fc","./js/interface/page.js":"./js/interface/page.js?v=7bd1efb716","./js/interface/photo-tableau.js":"./js/interface/photo-tableau.js?v=5b119509bd","./js/interface/planche.js":"./js/interface/planche.js?v=355f7071cb","./js/interface/profils.js":"./js/interface/profils.js?v=b7f23f50ad","./js/interface/rappels.js":"./js/interface/rappels.js?v=771f5f3b13","./js/interface/recherche.js":"./js/interface/recherche.js?v=be9165cedc","./js/interface/ressemblance.js":"./js/interface/ressemblance.js?v=146e4b07e9","./js/interface/retour.js":"./js/interface/retour.js?v=5d2f6c6772","./js/interface/tableau.js":"./js/interface/tableau.js?v=7724c94135","./js/interface/vraisemblance.js":"./js/interface/vraisemblance.js?v=f7ba8712ef","./js/main.js":"./js/main.js?v=78ee9fda0b","./js/partage/coffre.js":"./js/partage/coffre.js?v=9d278f6c5f","./js/partage/depots.js":"./js/partage/depots.js?v=e18f9db5f7","./js/partage/journal.js":"./js/partage/journal.js?v=484410931f","./js/partage/porte.js":"./js/partage/porte.js?v=a4f6ff3346","./js/partage/publier.js":"./js/partage/publier.js?v=c68ba1992d","./js/partage/version.js":"./js/partage/version.js?v=f1288cf9ad","./js/scene/carte-lieux.js":"./js/scene/carte-lieux.js?v=4390cb6b03","./js/scene/carte-monde.js":"./js/scene/carte-monde.js?v=34ef90938a","./js/scene/carte-niveaux.js":"./js/scene/carte-niveaux.js?v=857d21d7c9","./js/scene/carte-relief.js":"./js/scene/carte-relief.js?v=20c66ef736","./js/scene/carte-table.js":"./js/scene/carte-table.js?v=df6bb44a1f","./js/scene/carte.js":"./js/scene/carte.js?v=6aae2ecf29","./js/scene/chene-bois.js":"./js/scene/chene-bois.js?v=3b47270563","./js/scene/chene-bourgeons.js":"./js/scene/chene-bourgeons.js?v=4217210443","./js/scene/chene-cadrage.js":"./js/scene/chene-cadrage.js?v=e4b9af5c27","./js/scene/chene-ciel.js":"./js/scene/chene-ciel.js?v=668a269da3","./js/scene/chene-commun.js":"./js/scene/chene-commun.js?v=a3d946513d","./js/scene/chene-cotes.js":"./js/scene/chene-cotes.js?v=789517e1a5","./js/scene/chene-decor.js":"./js/scene/chene-decor.js?v=3805a9a4c1","./js/scene/chene-detente.js":"./js/scene/chene-detente.js?v=304e40392c","./js/scene/chene-disposition.js":"./js/scene/chene-disposition.js?v=f9376b875a","./js/scene/chene-ecorce.js":"./js/scene/chene-ecorce.js?v=df4e0237b9","./js/scene/chene-ecriture.js":"./js/scene/chene-ecriture.js?v=b510666995","./js/scene/chene-feuilles.js":"./js/scene/chene-feuilles.js?v=439941540a","./js/scene/chene-garde.js":"./js/scene/chene-garde.js?v=2a47c2fc96","./js/scene/chene-motif.js":"./js/scene/chene-motif.js?v=0bdd43a59e","./js/scene/chene-noms.js":"./js/scene/chene-noms.js?v=d16bf104da","./js/scene/chene-places.js":"./js/scene/chene-places.js?v=bd601a745d","./js/scene/chene-plan-choisi.js":"./js/scene/chene-plan-choisi.js?v=050d9007e4","./js/scene/chene-plan-ensemble.js":"./js/scene/chene-plan-ensemble.js?v=5652f8e691","./js/scene/chene-plan.js":"./js/scene/chene-plan.js?v=f28136de4d","./js/scene/chene-plateau.js":"./js/scene/chene-plateau.js?v=98aca1297e","./js/scene/chene-regard.js":"./js/scene/chene-regard.js?v=b72ff37bb5","./js/scene/chene-saisons.js":"./js/scene/chene-saisons.js?v=bb8779c1f1","./js/scene/chene-seve.js":"./js/scene/chene-seve.js?v=00c7b32370","./js/scene/chene-traits.js":"./js/scene/chene-traits.js?v=cdfeabd130","./js/scene/chene-tubes.js":"./js/scene/chene-tubes.js?v=bcff734c71","./js/scene/chene-unions.js":"./js/scene/chene-unions.js?v=71904c7ff1","./js/scene/chene.js":"./js/scene/chene.js?v=a04ed90343","./js/scene/etiquettes.js":"./js/scene/etiquettes.js?v=0b5f669507","./js/scene/rendu.js":"./js/scene/rendu.js?v=aa6f701693","./js/scene/scene.js":"./js/scene/scene.js?v=b21f3e29f4","./js/scene/tableau-dessin.js":"./js/scene/tableau-dessin.js?v=b6b6d3fb8d","./js/scene/tableau.js":"./js/scene/tableau.js?v=63e01d9e09","./js/secours.js":"./js/secours.js?v=9609a53067"}}</script>
   <link rel="modulepreload" href="js/main.js?v=78ee9fda0b">
   <link rel="modulepreload" href="lib/three/three.module.js">
   <link rel="modulepreload" href="lib/three/three.core.js">
-<link rel="modulepreload" href="js/app.js?v=67c04bd3cf">
+<link rel="modulepreload" href="js/app.js?v=ed54806251">
 <link rel="modulepreload" href="js/genealogie/gedcom.js?v=732af7708e">
 <link rel="modulepreload" href="js/genealogie/lieux.js?v=7c6d0608c8">
 <link rel="modulepreload" href="js/genealogie/famille.js?v=a9ffc858dd">
 <link rel="modulepreload" href="js/genealogie/parente.js?v=c145ae8a3d">
 <link rel="modulepreload" href="js/genealogie/controles.js?v=7fc5f6b451">
-<link rel="modulepreload" href="js/scene/scene.js?v=d95f17e689">
+<link rel="modulepreload" href="js/scene/scene.js?v=b21f3e29f4">
 <link rel="modulepreload" href="js/scene/etiquettes.js?v=0b5f669507">
 <link rel="modulepreload" href="js/scene/rendu.js?v=aa6f701693">
 <link rel="modulepreload" href="js/scene/chene.js?v=a04ed90343">
@@ -79,7 +80,7 @@
 <link rel="modulepreload" href="js/partage/version.js?v=f1288cf9ad">
 <link rel="modulepreload" href="js/interface/page.js?v=7bd1efb716">
 <link rel="modulepreload" href="js/interface/retour.js?v=5d2f6c6772">
-<link rel="modulepreload" href="js/interface/affichage.js?v=a26e02c5cd">
+<link rel="modulepreload" href="js/interface/affichage.js?v=192a459ecc">
 <link rel="modulepreload" href="js/scene/carte.js?v=6aae2ecf29">
 <link rel="modulepreload" href="js/scene/carte-lieux.js?v=4390cb6b03">
 <link rel="modulepreload" href="js/scene/carte-table.js?v=df6bb44a1f">
@@ -88,7 +89,7 @@
 <link rel="modulepreload" href="js/scene/carte-relief.js?v=20c66ef736">
 <link rel="modulepreload" href="js/interface/feuille.js?v=f89ee1027c">
 <link rel="modulepreload" href="js/interface/lecture.js?v=7e1de02b9a">
-<link rel="modulepreload" href="js/interface/fiche.js?v=e3bcf0c837">
+<link rel="modulepreload" href="js/interface/fiche.js?v=ff866c24f6">
 <link rel="modulepreload" href="js/genealogie/vie.js?v=fe44c400a3">
 <link rel="modulepreload" href="js/interface/frise.js?v=c38cf2cca9">
 <link rel="modulepreload" href="js/interface/formulaires.js?v=9c512cdcb9">
@@ -102,8 +103,15 @@
 <link rel="modulepreload" href="js/interface/vraisemblance.js?v=f7ba8712ef">
 <link rel="modulepreload" href="js/interface/documents.js?v=b5ffca4706">
 <link rel="modulepreload" href="js/interface/notes.js?v=0666e990fc">
-<link rel="modulepreload" href="js/interface/rappels.js?v=462c6cedfa">
-<link rel="modulepreload" href="js/interface/commandes.js?v=785895caaa">
+<link rel="modulepreload" href="js/interface/rappels.js?v=771f5f3b13">
+<link rel="modulepreload" href="js/interface/legendes.js?v=946710600a">
+<link rel="modulepreload" href="js/genealogie/noms.js?v=d5b7f725c1">
+<link rel="modulepreload" href="js/interface/tableau.js?v=7724c94135">
+<link rel="modulepreload" href="js/scene/tableau.js?v=63e01d9e09">
+<link rel="modulepreload" href="js/genealogie/tableau.js?v=a1a983d6be">
+<link rel="modulepreload" href="js/genealogie/tableau-plis.js?v=50a28edcc6">
+<link rel="modulepreload" href="js/scene/tableau-dessin.js?v=b6b6d3fb8d">
+<link rel="modulepreload" href="js/interface/commandes.js?v=bfa5a8a445">
 </head>
 
 <body class="charge">
@@ -112,6 +120,8 @@
     <defs>
       <symbol id="i-chene" viewBox="0 0 24 24"><path d="M12 21v-8M12 16l-4-3M12 14l4-3M7 21h10"/><path d="M12 3C9.500 3 8 4.500 7.700 6.300 5.600 6.500 4 8 4 10c0 2.200 1.800 4 4 4h8c2.200 0 4-1.800 4-4 0-2-1.600-3.500-3.700-3.700C16 4.500 14.500 3 12 3Z"/></symbol>
       <symbol id="i-carte" viewBox="0 0 24 24"><path d="M3.500 6.500 9 4l6 2.500L20.500 4v13.500L15 20l-6-2.500L3.500 20ZM9 4v13.500M15 6.500V20"/></symbol>
+      <symbol id="i-arbre" viewBox="0 0 24 24"><path d="M3.500 4h7v5h-7ZM13.500 4h7v5h-7ZM8.500 15h7v5h-7ZM7 9v3h10V9M12 12v3"/></symbol>
+      <symbol id="i-famille" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.500" cy="9" r="2.500"/><path d="M2.500 19c.500-4 2.700-6 5.500-6s5 2 5.500 6M15 13.700c3-.700 5.800 1.300 6.500 5.300"/></symbol>
       <symbol id="i-plume" viewBox="0 0 24 24"><path d="M4 20c1-6 4-13 16-16-1 9-6 13-12 13M4 20l7-8"/></symbol>
       <symbol id="i-personne" viewBox="0 0 24 24"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.800-4 3.800-6 7.500-6s6.700 2 7.500 6"/></symbol>
       <symbol id="i-chercher" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
@@ -141,6 +151,9 @@
   <canvas id="toile" tabindex="0" role="application" aria-label="Arbre en trois dimensions. Glissez pour tourner, pincez ou tournez la molette pour approcher, touchez une personne pour ouvrir sa fiche. Au clavier : flèche haut pour le père, Majuscule et flèche haut pour la mère, flèche bas pour l’enfant, gauche et droite pour les frères et sœurs."></canvas>
   <div id="etiquettes" aria-hidden="true"></div>
 
+  <!-- L'arbre classique, à plat, dessiné par js/scene/tableau.js -->
+  <canvas id="tableau" tabindex="0" role="application" aria-label="Arbre généalogique à plat. Glissez pour vous déplacer, pincez ou tournez la molette pour approcher, touchez une personne pour ouvrir sa fiche, une pastille pour déplier sa famille. Au clavier : flèches pour aller d’une personne à l’autre, plus et moins pour approcher et éloigner." hidden></canvas>
+
   <!-- En haut : le nom de l'arbre, la recherche et les réglages -->
   <header class="tete">
     <div class="titre">
@@ -148,7 +161,7 @@
         <h1 id="nom-racine"></h1>
         <p id="surtitre"></p>
       </div>
-      <div class="legende" data-legende="siecles" role="group" aria-label="Éclairer un siècle" data-obstacle></div>
+      <div class="legende" data-legende="siecles" data-univers="chene carte" role="group" aria-label="Éclairer un siècle" data-obstacle></div>
     </div>
     <div class="tete-boutons" data-obstacle>
       <button type="button" class="rond large" id="ouvrir-recherche" aria-label="Chercher"><svg aria-hidden="true"><use href="#i-chercher"/></svg><span>Chercher</span></button>
@@ -162,10 +175,11 @@
     <button type="button" id="generations-reduites" data-obstacle hidden><span></span><svg aria-hidden="true"><use href="#i-fermer"/></svg></button>
   </div>
 
-  <!-- Les trois rubriques : en bas sur téléphone, en haut sur ordinateur -->
+  <!-- Les quatre rubriques : en bas sur téléphone, en haut sur ordinateur -->
   <nav class="onglets" aria-label="Rubriques" data-obstacle>
     <button type="button" id="u-chene" aria-pressed="true"><svg aria-hidden="true"><use href="#i-chene"/></svg><span>Le chêne</span></button>
     <button type="button" id="u-carte" aria-pressed="false"><svg aria-hidden="true"><use href="#i-carte"/></svg><span>La carte</span></button>
+    <button type="button" id="u-arbre" aria-pressed="false"><svg aria-hidden="true"><use href="#i-arbre"/></svg><span>L’arbre</span></button>
     <button type="button" id="u-atelier" aria-pressed="false"><svg aria-hidden="true"><use href="#i-plume"/></svg><span>Compléter</span></button>
   </nav>
 
@@ -180,8 +194,11 @@
       <button type="button" class="discret" id="vitesse" hidden>Vitesse normale</button>
     </div>
   </div>
+  <div id="noms" class="legende lignees" data-univers="arbre" role="group" aria-label="Éclairer un nom de famille" hidden></div>
+
   <div id="raccourcis" data-obstacle>
-    <button type="button" id="choisir-lignee" data-univers="chene"><svg aria-hidden="true"><use href="#i-lignee"/></svg><span>Lignées</span></button>
+    <button type="button" id="deplier" data-univers="arbre" hidden><svg aria-hidden="true"><use href="#i-famille"/></svg><span>Toute la famille</span></button>
+    <button type="button" id="choisir-lignee" data-univers="chene arbre"><svg aria-hidden="true"><use href="#i-lignee"/></svg><span>Lignées</span></button>
     <button type="button" id="ensemble"><svg aria-hidden="true"><use href="#i-recentrer"/></svg><span>Tout l’arbre</span></button>
   </div>
 
@@ -206,8 +223,8 @@
 
       <div class="tuiles">
         <button type="button" id="lire" data-univers="chene"><svg aria-hidden="true"><use href="#i-lire"/></svg><span>Faire pousser</span></button>
-        <button type="button" id="cinema" aria-pressed="false"><svg aria-hidden="true"><use href="#i-cinema"/></svg><span>Cinéma</span></button>
-        <button type="button" id="aplat" aria-pressed="false"><svg aria-hidden="true"><use href="#i-plat"/></svg><span>Vue à plat</span></button>
+        <button type="button" id="cinema" aria-pressed="false" data-univers="chene carte"><svg aria-hidden="true"><use href="#i-cinema"/></svg><span>Cinéma</span></button>
+        <button type="button" id="aplat" aria-pressed="false" data-univers="chene carte"><svg aria-hidden="true"><use href="#i-plat"/></svg><span>Vue à plat</span></button>
         <button type="button" id="masquer"><svg aria-hidden="true"><use href="#i-oeil"/></svg><span>Image seule</span></button>
       </div>
 
@@ -225,6 +242,20 @@
         <span><b>Feuilles</b><small>Plus décoratif, mais les branches se voient moins</small></span><i></i>
       </button>
 
+      <div data-univers="arbre" hidden>
+        <h3>Comment le lire</h3>
+        <ul class="cle">
+          <li><i class="homme"></i>Un homme</li>
+          <li><i class="femme"></i>Une femme</li>
+          <li><i class="egal">=</i>Mariage, avec son année</li>
+          <li><i class="signe">°</i>Naissance</li>
+          <li><i class="signe">†</i>Décès</li>
+          <li><i class="a-deplier">+3</i>Trois personnes à déplier</li>
+          <li class="large"><i class="signe">54</i>Numéro Sosa : un père a le double du numéro de son enfant, une mère le double plus un</li>
+        </ul>
+        <p class="note-discrete">Une rangée par génération, les plus anciens en haut. Chaque couleur est un nom de famille.</p>
+      </div>
+
       <h3>Qui montrer</h3>
       <p class="mot" id="allege" hidden></p>
       <div class="reglage" id="reglage-generations">
@@ -232,7 +263,7 @@
         <output id="gen-texte" for="generations"></output>
         <input type="range" id="generations" min="1" max="14" value="14">
       </div>
-      <button type="button" class="interrupteur" id="elargie" role="switch" aria-checked="true">
+      <button type="button" class="interrupteur" id="elargie" role="switch" aria-checked="true" data-univers="chene carte">
         <span><b>Famille élargie</b><small>Frères, sœurs, cousins et conjoints</small></span><i></i>
       </button>
       <div class="siecles">
@@ -246,7 +277,7 @@
       <h3>Garder une image</h3>
       <div class="tuiles trois">
         <button type="button" data-export="photo"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Photo</span><small>haute définition</small></button>
-        <button type="button" data-export="film"><svg aria-hidden="true"><use href="#i-cinema"/></svg><span>Film</span><small>un tour complet</small></button>
+        <button type="button" data-export="film" data-univers="chene carte"><svg aria-hidden="true"><use href="#i-cinema"/></svg><span>Film</span><small>un tour complet</small></button>
         <button type="button" data-export="planche"><svg aria-hidden="true"><use href="#i-planche"/></svg><span>Planche</span><small>à encadrer, A3</small></button>
       </div>
 
@@ -296,7 +327,7 @@
       <path class="feuille-or" d="M74 39c0-4 2-6 6-7 0 4-2 7-6 7Z"/>
       <path class="flamme" d="M48 77c-5-4-5-11 0-17 5 6 5 13 0 17Z"/>
     </svg>
-    <h1>Notre arbre</h1>
+    <h1>Arbre généalogique d’Agathe</h1>
     <p class="devise">Une famille, au fil des siècles</p>
     <div class="jauge" aria-hidden="true"><i id="jauge"></i></div>
     <p id="accueil-etat" role="status">Un instant…</p>

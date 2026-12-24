@@ -566,7 +566,7 @@ const ancrage = sens => (sens > 0 ? 'end' : 'start');
 
 function dessinerTitre(famille, { sens, x }) {
   const { racine, ancetres, generations } = famille;
-  const titre = `L’arbre ${famille.de({ nomComplet: racine.usuel || racine.nomComplet })}`;
+  const titre = `Arbre généalogique ${famille.de({ nomComplet: racine.usuel || racine.nomComplet })}`;
   return (
     `<g text-anchor="${ancrage(sens)}">
 <text x="${x}" y="36" font-size="19" font-family="${POLICE_TITRE}" font-weight="600">${echapper(titre)}</text>

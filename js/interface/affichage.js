@@ -1,16 +1,18 @@
-// Ce qui est à l'écran : planter l'arbre, passer du chêne à la carte, choisir une personne, filtrer.
+// Ce qui est à l'écran : planter l'arbre, passer du chêne à la carte ou à l'arbre classique, choisir une
+// personne, filtrer.
 import * as THREE from 'three';
 import { app, filtre, reinitialiserFiltre } from '../app.js';
-import { construireFamille, nomSiecle, ROMAINS } from '../genealogie/famille.js';
-import { Chene, couleurSiecle, couleurLignee } from '../scene/chene.js';
+import { construireFamille } from '../genealogie/famille.js';
+import { Chene } from '../scene/chene.js';
 import { Carte } from '../scene/carte.js';
-import { $, element, fermerDialogue, message, cacherMessage, ouvrirDialogue, pluriel } from './page.js';
+import { $, element, message, cacherMessage, pluriel } from './page.js';
 import { empiler, depiler } from './retour.js';
 import { enFeuille, estOuverte, hauteurFeuille, placeLibre, placeSurLaCarte } from './feuille.js';
 import { arreterLecture, demarrerPousse, lectureEnCours } from './lecture.js';
 import { montrerFiche, cacherFiche } from './fiche.js';
 import { refleterRappels } from './rappels.js';
-import { commencerBranche } from './atelier.js';
+import { remplirLegendes } from './legendes.js';
+import { dresserTableau, montrerTableau, quitterTableau } from './tableau.js';
 import { journal } from '../partage/journal.js';
 import { completerAtlas } from '../partage/depots.js';
 
@@ -41,13 +43,11 @@ export async function planter(gedcom, racine, progression = null, options = {}) 
   let ancien = null;
   try {
     const famille = await lireFamille(gedcom, racine); // en cas d'erreur, l'arbre en place ne bouge pas
-    const surCarte = app.univers
-      ? app.univers === app.carte
-      : new URLSearchParams(location.search).get('univers') === 'carte';
+    const nom = app.univers?.nom ?? new URLSearchParams(location.search).get('univers');
     ancien = arracher();
     app.famille = famille;
     reinitialiserFiltre();
-    await construireUnivers(surCarte, progression, options);
+    await construireUnivers(nom, progression, options);
     if (ancien) app.scene.image(0); // le nouveau chêne reprend les effets de l’ancien, encore en mémoire
   } finally {
     ancien?.libererEffets();
@@ -80,7 +80,8 @@ function arracher() {
   return app.chene;
 }
 
-async function construireUnivers(surCarte, progression, { garderFiche = false, zone = null }) {
+async function construireUnivers(nom, progression, { garderFiche = false, zone = null }) {
+  const surCarte = nom === 'carte';
   progression?.(0.5, 'Le chêne prend racine…');
   await souffler();
   app.chene = new Chene(app.famille, app.scene);
@@ -91,15 +92,18 @@ async function construireUnivers(surCarte, progression, { garderFiche = false, z
   app.carte = new Carte(app.famille, app.scene, app.atlas);
   app.carte.decaler = decaler;
   app.carte.placeLibre = placeSurLaCarte;
+  dresserTableau(app.famille);
   if (surCarte) await app.carte.charger(zone ?? carteEntiere());
   habiller();
   if (!garderFiche) cacherFiche();
-  app.univers = surCarte ? app.carte : app.chene;
-  if (progression) await app.scene.preparer(app.univers);
-  await app.scene.montrer(app.univers, true);
+  const enTroisD = surCarte ? app.carte : app.chene; // sous l'arbre classique, le chêne reste prêt
+  app.univers = nom === 'arbre' ? app.tableau : enTroisD;
+  if (progression) await app.scene.preparer(enTroisD);
+  await app.scene.montrer(enTroisD, true);
   preparerCarte(app.carte, surCarte ? 0 : ATTENTE_CARTE);
   refleterUnivers();
   appliquer();
+  if (app.univers === app.tableau) await montrerTableau({ immediat: true });
 }
 
 /** Part de la hauteur que la feuille laisse à l'arbre ; 0 quand la fiche est à côté. */
@@ -164,7 +168,7 @@ export async function replanterSurPlace(gedcom) {
   }
   if (carte.aplatCible) app.carte.aplatir(true);
   remettreFiltres();
-  app.univers.reglerControles(scene.controles);
+  scene.univers.reglerControles(scene.controles);
   scene.placer(vue);
   refleterUnivers();
   appliquer();
@@ -189,22 +193,14 @@ function retenirFiltres() {
 // --- Titres, légendes et zones, selon la famille
 
 function habiller() {
-  const { racine, P, ancetres, generations, alertes, lignees, allege } = app.famille;
-  document.title = `L’arbre ${app.famille.de({ nomComplet: racine.usuel || racine.nomComplet })}`;
+  const { P, ancetres, generations, alertes, allege } = app.famille;
+  document.title = nommerLArbre(app.famille);
   const personnes = pluriel(P.size, 'personne') + (allege ? ` sur ${allege.total}` : '');
   $('#surtitre').textContent = `${personnes}, ${pluriel(ancetres.length - 1, 'ancêtre')}`;
   $('#allege').textContent = decrireAllegement(app.famille);
   $('#allege').hidden = !allege;
-  $('#nom-racine').textContent = racine.nomComplet;
-  const branches = () => [
-    ...lignees.filter(l => !l.attente).map(boutonLignee),
-    ...lignees.filter(l => l.attente).map(boutonAttente),
-  ];
-  for (const zone of tous('[data-legende=siecles]')) zone.replaceChildren(...boutonsSiecles());
-  for (const zone of tous('[data-legende=lignees]')) zone.replaceChildren(...branches());
-  const horsBranches = compterHorsBranches();
-  $('#hors-branches').textContent = `Hors des branches : ${horsBranches}.`;
-  $('#hors-branches').hidden = !horsBranches;
+  $('#nom-racine').textContent = document.title;
+  remplirLegendes();
   Object.assign($('#generations'), { max: generations, min: 1, value: generations });
   $('#reglage-generations').hidden = generations < 2;
   $('#alertes').hidden = !alertes.length;
@@ -215,91 +211,15 @@ function habiller() {
   habillerCarte();
 }
 
+/** « Arbre généalogique de Marie » : le nom du site, partout le même. */
+export function nommerLArbre({ racine, de }) {
+  return `Arbre généalogique ${de({ nomComplet: racine.usuel || racine.nomComplet })}`;
+}
+
 /** Un très grand arbre n'est montré qu'en partie, pour rester fluide : on le dit. Chaîne vide s'il est entier. */
 export function decrireAllegement({ allege, racine, de }) {
   if (!allege) return '';
   return `L’arbre montre les ${allege.gardees} personnes les plus proches ${de(racine)}, sur ${allege.total}.`;
-}
-
-function boutonsSiecles() {
-  const dates = [...app.famille.P.values()].filter(p => !p.estimee);
-  const siecles = [...new Set(dates.map(p => p.siecle))].sort((a, b) => b - a);
-  return siecles.map(siecle => {
-    const b = boutonLegende(`${ROMAINS[siecle] ?? siecle}ᵉ`, nomSiecle(siecle), couleurSiecle(siecle), () => {
-      filtre.siecle = filtre.siecle === siecle ? 0 : siecle;
-      appliquer();
-    });
-    b.dataset.siecle = siecle;
-    return b;
-  });
-}
-
-function boutonLignee({ index, titre, precision, effectif }) {
-  const detail = [precision, pluriel(effectif, 'personne')].filter(Boolean).join(', ');
-  const texte = element('span', {}, titre, element('small', {}, detail));
-  const b = boutonLegende(texte, '', couleurLignee(index), () => choisirLignee(index));
-  b.dataset.lignee = index;
-  return b;
-}
-
-/** Éclaire une lignée et s'en approche. Choisie une seconde fois, elle rend l'arbre entier. */
-function choisirLignee(index) {
-  const lignee = filtre.lignee === index ? null : index;
-  toutDeselectionner();
-  Object.assign(filtre, { lignee, siecle: 0 });
-  appliquer();
-  if (app.univers === app.chene) montrerEnsemble();
-}
-
-/** Les lignées portent le nom du grand-père ou de la grand-mère dont elles partent. */
-export function proposerLignees() {
-  const { lignees, P } = app.famille;
-  const boutons = lignees.map(lignee => {
-    if (lignee.attente) return boutonAttente(lignee);
-    const { nomComplet } = P.get(lignee.tete);
-    const b = boutonLignee({ ...lignee, titre: nomComplet });
-    b.addEventListener('click', fermerDialogue);
-    b.setAttribute('aria-pressed', filtre.lignee === lignee.index);
-    return b;
-  });
-  ouvrirDialogue(
-    'Voir une lignée',
-    [
-      element('p', {}, 'Choisissez un grand-parent : sa famille s’éclaire et l’arbre s’en approche.'),
-      element('div', { className: 'legende lignees' }, boutons),
-    ],
-    { petite: true },
-  );
-}
-
-/** Une branche qui n'a encore personne : la toucher ouvre le même formulaire que dans « Compléter ». */
-function boutonAttente({ titre, precision, attente }) {
-  return element(
-    'button',
-    { type: 'button', className: 'attente', onclick: () => commencerBranche(attente) },
-    element('i'),
-    element('span', {}, titre, element('small', {}, precision)),
-  );
-}
-
-/** Les personnes qu'aucune branche ne porte : la famille des conjoints, et ceux que le fichier ne relie à personne. */
-function compterHorsBranches() {
-  const compter = proximite => [...app.famille.P.values()].filter(p => p.proximite === proximite).length;
-  const [allies, isoles] = [compter('allie'), compter('aucune')];
-  return [allies && `${allies} par alliance`, isoles && `${isoles} sans lien connu`]
-    .filter(Boolean)
-    .join(', ');
-}
-
-function boutonLegende(texte, title, couleur, onclick) {
-  const b = element(
-    'button',
-    { type: 'button', title, onclick, 'aria-pressed': 'false' },
-    element('i'),
-    texte,
-  );
-  b.style.setProperty('--c', enHexa(couleur));
-  return b;
 }
 
 function habillerCarte() {
@@ -330,18 +250,20 @@ function habillerCarte() {
 
 /** Met les boutons en accord avec l'univers affiché et le panneau ouvert. */
 export function refleterUnivers() {
-  const { carte, chene, univers } = app;
+  const { carte, chene, tableau, univers } = app;
   const surCarte = univers === carte;
   const aPlat = !!univers.aplatCible;
   const enAtelier = estOuverte($('#atelier'));
-  $('#u-chene').setAttribute('aria-pressed', !surCarte && !enAtelier);
+  $('#u-chene').setAttribute('aria-pressed', univers === chene && !enAtelier);
+  $('#u-arbre').setAttribute('aria-pressed', univers === tableau && !enAtelier);
   $('#u-carte').setAttribute('aria-pressed', surCarte && !enAtelier);
   $('#u-atelier').setAttribute('aria-pressed', enAtelier);
   $('#ouvrir-reglages').setAttribute('aria-expanded', estOuverte($('#reglages')));
   $('#ensemble span').textContent = surCarte ? 'Toute la carte' : 'Tout l’arbre';
   $('#chronologie').hidden = !surCarte;
   $('#berceaux').hidden = !surCarte || carte.zones.length < 2;
-  for (const n of tous('[data-univers]')) n.hidden = n.dataset.univers !== univers.nom;
+  for (const n of tous('[data-univers]')) n.hidden = !n.dataset.univers.split(' ').includes(univers.nom);
+  $('#deplier span').textContent = tableau.tout ? 'Ancêtres seuls' : 'Toute la famille';
   for (const b of tous('[data-saison]'))
     b.setAttribute('aria-pressed', +b.dataset.saison === (chene.saisonCible ?? 1));
   $('#feuillage').setAttribute('aria-checked', chene.feuillu);
@@ -363,14 +285,16 @@ function refleterSituation() {
 
 // --- Filtres
 
-/** Transmet les filtres au chêne et à la carte, et les montre dans les boutons. */
+/** Transmet les filtres au chêne, à la carte et à l'arbre classique, et les montre dans les boutons. */
 export function appliquer() {
   app.chene.appliquer(filtre);
   app.carte.appliquer(filtre);
+  app.tableau.appliquer(filtre);
   $('#gen-texte').textContent = pluriel(filtre.generations, 'génération');
   remplirCurseur($('#generations'));
   for (const b of tous('[data-siecle]')) b.setAttribute('aria-pressed', +b.dataset.siecle === filtre.siecle);
   for (const b of tous('[data-lignee]')) b.setAttribute('aria-pressed', +b.dataset.lignee === filtre.lignee);
+  for (const b of tous('[data-nom]')) b.setAttribute('aria-pressed', b.dataset.nom === filtre.lignee);
   $('#elargie').setAttribute('aria-checked', filtre.elargie);
   refleterRappels();
   app.scene.reveiller();
@@ -397,7 +321,7 @@ export function toutDeselectionner() {
   appliquer();
 }
 
-// --- Passer du chêne à la carte
+// --- Passer du chêne à la carte ou à l'arbre classique
 
 function pannePourCarte(erreur) {
   console.error(erreur);
@@ -418,18 +342,26 @@ export async function allerA(univers, { viser = true } = {}) {
     if (univers === app.carte && !app.carte.zone) await chargerCarte();
     refleterUnivers();
     if (app.univers !== univers) return; // l'utilisateur a déjà changé d'avis
-    await app.scene.montrer(univers);
+    await changerDImage(avant, univers);
     if (app.univers !== univers || !filtre.selection) return;
     montrerFiche(app.famille.P.get(filtre.selection));
     if (viser) await viserSelection();
   } catch (erreur) {
-    if (app.univers === univers && app.scene.univers !== univers) {
+    if (app.univers === univers && univers !== app.tableau && app.scene.univers !== univers) {
       app.univers = avant;
       refleterUnivers();
     }
     app.scene.fondre(1, 300);
     pannePourCarte(erreur);
   }
+}
+
+async function changerDImage(avant, univers) {
+  const { scene, tableau } = app;
+  if (univers === tableau) return montrerTableau();
+  scene.enPause = false;
+  await scene.montrer(univers, avant === tableau); // sous l'arbre classique, la 3D change sans se voir
+  if (avant === tableau) await quitterTableau();
 }
 
 async function chargerCarte() {
@@ -467,7 +399,8 @@ export function survolerNid() {
 
 /** Montre tout l'arbre, la lignée choisie, ou toute la partie de la carte que l'on regarde. */
 export function montrerEnsemble(duree) {
-  if (app.univers === app.chene) app.scene.volerVers(app.chene.vueDuChoix(), duree);
+  if (app.univers === app.tableau) app.tableau.voirEnsemble(duree);
+  else if (app.univers === app.chene) app.scene.volerVers(app.chene.vueDuChoix(), duree);
   else app.carte.plonger(app.carte.zone).catch(pannePourCarte);
 }
 
@@ -501,7 +434,8 @@ function rendreVisible(personne) {
 
 async function viserSelection() {
   visee = { hauteur: hauteurFeuille() };
-  if (app.univers === app.chene) app.scene.volerVers(decaler(app.chene.vueSur(filtre.selection)));
+  if (app.univers === app.tableau) app.tableau.viser(filtre.selection);
+  else if (app.univers === app.chene) app.scene.volerVers(decaler(app.chene.vueSur(filtre.selection)));
   else await app.carte.viserPersonne(filtre.selection);
   refleterUnivers();
 }
